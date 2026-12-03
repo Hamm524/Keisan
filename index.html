@@ -2719,6 +2719,7 @@
   .lm-btn{ flex:none; border:2px solid var(--line); background:var(--surface); border-radius:12px; padding:6px 8px; font:inherit; font-size:12px; font-weight:900; color:var(--ink-soft); cursor:pointer; }
   .lm-btns{ display:flex; flex-direction:column; gap:4px; } .lm-btn.chk{ border-color:var(--live); color:var(--live); }
   .lm-btn.ask{ border-color:var(--gold-deep); color:var(--gold-deep); background:color-mix(in srgb, var(--gold) 16%, var(--surface)); }
+  .lt-tip{ font-size:11px; font-weight:800; color:var(--ink-soft); text-align:center; margin-top:4px; }
   .lt{ position:fixed; inset:0; z-index:99990; background:var(--bg, #faf5ea); display:flex; flex-direction:column; align-items:center; padding:14px 16px 24px; overflow:auto; }
   .lt-top{ width:100%; max-width:420px; display:flex; align-items:center; gap:10px; font-size:15px; }
   .lt-x{ border:none; background:var(--surface); border-radius:50%; width:34px; height:34px; font-size:16px; cursor:pointer; }
@@ -6053,7 +6054,7 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
       function qHTML(){
         var q = T.q, sym = OP_META[op].symbol, a = '<span class="lt-a">'+(T.ans === '' ? '?' : T.ans)+'</span>';
         if(!vertOn()) return '<div class="lt-q num">'+q.a+' '+sym+' '+q.b+' = '+a+'</div>';
-        return '<div class="lt-q lt-v num"><div class="r">'+q.a+'</div><div class="r"><i>'+sym+'</i>'+q.b+'</div><div class="ln"></div><div class="r">'+a+'</div></div>';
+        return '<div class="lt-q lt-v num"><div class="r">'+q.a+'</div><div class="r"><i>'+sym+'</i>'+q.b+'</div><div class="ln"></div><div class="r">'+a+'</div><div class="lt-tip">一の位(右)から 入れよう</div></div>';
       }
       function draw(){
         ov.innerHTML = '<div class="lt-top"><button class="lt-x" data-lt="x" aria-label="やめる">✕</button><b>'+label+'の レベルアップ挑戦</b></div>' +
@@ -6089,7 +6090,9 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
       }
       function press(k){
         if(k === 'ok') return submit();
-        if(k === 'b') T.ans = T.ans.slice(0, -1); else if(T.ans.length < 6) T.ans += k;
+        /* 筆算(縦書き)は 一の位から 書くので、新しい 数字は 左に ふえる */
+        if(vertOn()){ if(k === 'b') T.ans = T.ans.slice(1); else if(T.ans.length < 6) T.ans = k + T.ans; }
+        else if(k === 'b') T.ans = T.ans.slice(0, -1); else if(T.ans.length < 6) T.ans += k;
         var a = ov.querySelector('.lt-a'); if(a) a.textContent = T.ans === '' ? '?' : T.ans;
       }
       ov.addEventListener('click', function(e){
@@ -6121,7 +6124,7 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
       function qHTML(){
         var q = T.q, sym = OP_META[op].symbol, a = '<span class="lt-a">'+(T.ans === '' ? '?' : T.ans)+'</span>';
         if(!vertOn()) return '<div class="lt-q num">'+q.a+' '+sym+' '+q.b+' = '+a+'</div>';
-        return '<div class="lt-q lt-v num"><div class="r">'+q.a+'</div><div class="r"><i>'+sym+'</i>'+q.b+'</div><div class="ln"></div><div class="r">'+a+'</div></div>';
+        return '<div class="lt-q lt-v num"><div class="r">'+q.a+'</div><div class="r"><i>'+sym+'</i>'+q.b+'</div><div class="ln"></div><div class="r">'+a+'</div><div class="lt-tip">一の位(右)から 入れよう</div></div>';
       }
       function draw(){
         var q = T.q, ph = Math.round(T.lv / n * 100);
@@ -6157,7 +6160,9 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
       }
       function press(k){
         if(k === 'ok') return submit();
-        if(k === 'b') T.ans = T.ans.slice(0, -1); else if(T.ans.length < 6) T.ans += k;
+        /* 筆算(縦書き)は 一の位から 書くので、新しい 数字は 左に ふえる */
+        if(vertOn()){ if(k === 'b') T.ans = T.ans.slice(1); else if(T.ans.length < 6) T.ans = k + T.ans; }
+        else if(k === 'b') T.ans = T.ans.slice(0, -1); else if(T.ans.length < 6) T.ans += k;
         var a = ov.querySelector('.lt-a'); if(a) a.textContent = T.ans === '' ? '?' : T.ans;
       }
       ov.addEventListener('click', function(e){
