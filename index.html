@@ -1984,6 +1984,12 @@
 
   /* ---- result ---- */
   #view-result{ gap:14px; }
+  .res-time{ text-align:center; background:var(--surface); border-radius:22px; box-shadow:var(--shadow); padding:12px 14px; margin:6px 0; }
+  .res-time .rt-l{ font-size:12px; font-weight:800; color:var(--ink-soft); }
+  .res-time .rt-n{ font-family:'Fredoka',sans-serif; font-size:56px; font-weight:700; line-height:1.1; color:var(--ink); }
+  .res-time.fast .rt-n{ color:var(--good); }
+  .res-time .rt-g{ font-size:13px; font-weight:800; color:var(--ink-soft); }
+  .res-time.fast .rt-g{ color:var(--good); }
   .result-hero{
     background:var(--surface); border-radius:26px; box-shadow:var(--shadow);
     padding:16px 16px 18px; text-align:center; display:flex; flex-direction:column; align-items:center; gap:4px;
@@ -3630,6 +3636,7 @@
     <section class="result-hero">
       <div class="result-pet" id="resultPet"></div>
       <p class="result-say" id="resultSay"></p>
+      <div class="res-time" id="resTime" hidden></div>
       <div class="stars" id="stars"></div>
       <h1 id="resultTitle"></h1>
       <p id="resultSub"></p>
@@ -9578,6 +9585,7 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
     state.chGot = null; state.volHint = null;
 
     var bonuses = [], banners = [];
+    var lvBefore = state.op === 'mix' ? 0 : currentLevelIndex(state.op);
     // prints pay once: the same as a 10-question round at this level, whatever the length
     {
       var again100 = !!(pr && pr.kind==='weekend' && weekendDone());
@@ -9721,6 +9729,7 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
       levelNoteHtml: levelNoteHtml,
       gotStep: !!stepped,
       fast: fast, fastBy: Math.max(0, Math.round(target - elapsed/1000)),
+      bigTime: (pr && (pr.kind === 'daily' || pr.kind === 'review')) ? { sec:Math.round(elapsed/1000), goal:target, fast:fast, lv:(state.op === 'mix' ? null : (isReview ? pr.lv : lvBefore)) } : null,
       retryLabel: pr ? (isCh && !passed ? 'もう一度 挑戦' : 'もう1枚 やる') : null,
       retry: pr ? function(){ if(isCh){ if(!passed) startChallenge(); else startPrint(state.homeOp || 'add', printSize(), 'daily'); return; } if(isReview) startPrint(state.op, printSize(), 'review', pr.lv); else startPrint(state.op, printSize(), 'daily'); } : null,
       again: !!pr,
@@ -9864,6 +9873,16 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
     $('stars').setAttribute('aria-label', 'ほし '+r.stars+'こ');
     $('resultTitle').textContent = r.title;
     $('resultSay').textContent = petName(a.sp) + '「' + (r.stars >= 2 ? any(SAY_GOOD) : any(SAY_BAD)) + '」';
+    var rt = $('resTime'); rt.hidden = true;
+    if(r.bigTime){
+      var bt = r.bigTime, lvd = (bt.lv != null && LEVELS[state.op]) ? LEVELS[state.op][bt.lv] : null;
+      var lvTxt = lvd ? OP_META[state.op].label.replace('練習', '') + 'の Lv.' + (bt.lv + 1) + '「' + lvd.name + '」(' + lvd.desc + ')' : 'ミックス';
+      var diff = bt.goal - bt.sec;
+      rt.className = 'res-time' + (bt.fast ? ' fast' : '');
+      rt.innerHTML = '<div class="rt-l">かかった 時間</div><div class="rt-n">' + fmtSec(bt.sec) + '</div><div class="rt-g">めあて ' + fmtSec(bt.goal) + (diff >= 0 ? ' より ' + fmtSec(diff) + ' 早い!' : ' より ' + fmtSec(-diff) + ' 遅い') + '</div>';
+      rt.hidden = false;
+      $('resultSay').textContent = petName(a.sp) + '「' + lvTxt + ' の プリントだったよ。' + (bt.fast ? 'めあて 達成! ' + any(SAY_GOOD) : '次は めあて ' + fmtSec(bt.goal) + ' を ねらおう!') + '」';
+    }
     $('resultSub').textContent = r.sub;
     $('resultSub').style.whiteSpace = 'pre-line';
     renderGot(r);
