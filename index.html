@@ -1943,7 +1943,7 @@
   .card-wrap{ flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; min-height:150px; position:relative; }
   .problem-card{
     width:100%; background:var(--surface); border-radius:26px; box-shadow:var(--shadow);
-    padding:26px 18px; display:flex; flex-direction:column; align-items:center; gap:14px;
+    padding:26px 18px; display:flex; flex-direction:column; align-items:center; gap:14px; position:relative;
     border:3px solid transparent; transition:border-color .12s ease, transform .12s ease;
   }
   .problem-card.flash-good{ border-color:var(--good); }
@@ -2081,6 +2081,7 @@
   .modal[hidden]{ display:none; }
   .modal-card{
     width:100%; max-width:340px; background:var(--surface); border-radius:26px; box-shadow:var(--shadow);
+    max-height:calc(100vh - 32px); max-height:calc(100dvh - 32px); overflow-y:auto; overscroll-behavior:contain;
     padding:18px 18px 18px; text-align:center; display:flex; flex-direction:column; gap:8px;
     animation:modal-in .3s ease; max-height:calc(100dvh - 32px); overflow-y:auto; -webkit-overflow-scrolling:touch;
   }
@@ -2795,6 +2796,8 @@
   button.chip{ font:inherit; cursor:pointer; touch-action:manipulation; }
   button.chip:disabled{ cursor:default; }
   button.chip.now small{ color:var(--c); }
+  .qt-ring{ position:absolute; left:-3px; top:-3px; pointer-events:none; overflow:visible; } .qt-ring rect{ fill:none; stroke:var(--good); stroke-width:5; stroke-linecap:round; transition:stroke .3s; } .qt-ring rect.warm{ stroke:#f0a020; } .qt-ring rect.hot{ stroke:var(--bad); }
+  .pset-col{ flex-direction:column; align-items:stretch; } .pset-col .btn{ text-align:left; }
   .pin-in, .pin-hint{ display:block; width:100%; box-sizing:border-box; margin:8px 0 0; padding:10px 12px; border:2px solid var(--line); border-radius:12px; font:inherit; font-size:20px; font-weight:800; text-align:center; background:var(--surface); color:var(--ink); } .pin-in{ letter-spacing:.4em; } .pin-hint{ font-size:14px; letter-spacing:0; }
   .pin-msg{ min-height:1.4em; margin-top:6px; font-size:12px; font-weight:800; color:var(--ink-soft); text-align:center; }
   .gset{ display:block; margin:6px auto 0; padding:2px 8px; border:none; background:none; color:var(--ink-soft); font:inherit; font-size:11px; font-weight:800; text-decoration:underline; cursor:pointer; }
@@ -5839,13 +5842,35 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
   }
   /* ---------- 今日の 5枚は アプリが 決める(自分の 進み具合に 合わせて) ---------- */
   function progressOf(op){ var lv = currentLevelIndex(op); return lv * 3 + Math.min(3, clearsAtLevel(op, lv)); }
+  /* 5枚の くみあわせ(おうちの人が えらぶ): auto=おまかせ / md=×と÷だけ(a=×3枚÷2枚, b=×2枚÷3枚) / one=1しゅるい5枚 */
+  function mixGet(){ var v = safeGet('keisan_mix5'); return (v && v.m) ? v : { m:'auto' }; }
+  function mixSet(m, op){ safeSet('keisan_mix5', { m:m, op:op || '', t:Date.now() }); safeSet('keisan_plan', null); }
+  function mixKey(){ var v = mixGet(); return v.m === 'one' ? 'one:' + (v.op || 'mul') : v.m; }
+  function mixOps(){
+    var v = mixGet();
+    if(v.m === 'mda') return ['mul', 'div', 'mul', 'div', 'mul'];
+    if(v.m === 'mdb') return ['div', 'mul', 'div', 'mul', 'div'];
+    if(v.m === 'one'){ var o = SINGLE_OPS.indexOf(v.op) >= 0 ? v.op : 'mul'; return [o, o, o, o, o]; }
+    return null;
+  }
+  /* ホームに 出す 計算: おまかせ=ぜんぶ+ミックス / ×÷だけ=× ÷ / 1しゅるい=その1つ(ミックスは おまかせの ときだけ) */
+  function shownOps(withMix){
+    var v = mixGet(), ops = v.m === 'auto' ? SINGLE_OPS.slice() : v.m === 'one' ? [SINGLE_OPS.indexOf(v.op) >= 0 ? v.op : 'mul'] : ['mul', 'div'];
+    if(withMix && v.m === 'auto') ops.push('mix');
+    return ops;
+  }
   function sheetPlan(){
-    var t = todayKey(), rec = safeGet('keisan_plan');
-    if(rec && rec.d === t && rec.ops && rec.ops.length === DAILY_SHEETS && rec.ops[DAILY_SHEETS - 1] === 'mix') return rec.ops;
+    var t = todayKey(), rec = safeGet('keisan_plan'), mo = mixOps(), key = mixKey();
+    if(mo){
+      if(rec && rec.d === t && rec.key === key && rec.ops && rec.ops.length === DAILY_SHEETS) return rec.ops;
+      safeSet('keisan_plan', { d:t, ops:mo, key:key });
+      return mo;
+    }
+    if(rec && rec.d === t && (rec.key == null || rec.key === 'auto') && rec.ops && rec.ops.length === DAILY_SHEETS && rec.ops[DAILY_SHEETS - 1] === 'mix') return rec.ops;
     /* 5枚目は ふりかえりの ミックス(今日 まちがいが 多かった 計算を 多めに。同じ 計算を もう1枚だと「さっき やった」に なるため) */
     var off = Math.max(0, SINGLE_OPS.indexOf('mul')), ops = SINGLE_OPS.slice(off).concat(SINGLE_OPS.slice(0, off));
     ops.push('mix');
-    safeSet('keisan_plan', { d:t, ops:ops });
+    safeSet('keisan_plan', { d:t, ops:ops, key:'auto' });
     return ops;
   }
   var G3_START = { add:3, sub:3, mul:2, div:2 };
@@ -5897,6 +5922,12 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
   }
   function openGradeSet(){
     var on = pbarOn();
+    var mg = mixGet(), mk = mixKey();
+    function mbtn(key, lab, m, op){ return '<button type="button" class="btn ' + (mk === key ? 'btn-primary' : 'btn-ghost') + '" data-mm="' + m + '" data-mo="' + (op || '') + '">' + lab + '</button>'; }
+    var mb = mbtn('auto', 'おまかせ(× ÷ ＋ － ミックス)', 'auto') + mbtn('mda', '×と÷だけ(× 3枚・÷ 2枚)', 'mda') + mbtn('mdb', '×と÷だけ(× 2枚・÷ 3枚)', 'mdb') +
+      SINGLE_OPS.map(function(o){ return mbtn('one:' + o, OP_META[o].symbol + ' だけ 5枚', 'one', o); }).join('');
+    var qs0 = qtSec();
+    var qb = [[0, 'なし'], [15, '15秒'], [30, '30秒'], [60, '60秒']].map(function(a){ return '<button type="button" class="btn ' + (qs0 === a[0] ? 'btn-primary' : 'btn-ghost') + '" data-qt="' + a[0] + '">' + a[1] + '</button>'; }).join('');
     var gb = [1, 2, 3, 4].map(function(g){ return '<button type="button" class="btn ' + (g === pgrade() ? 'btn-primary' : 'btn-ghost') + '" data-g="' + g + '">小' + g + '</button>'; }).join('');
     openBk('<div class="bk-title">おうちの人の 設定</div>' +
       '<div class="pset"><b class="pset-h">① プリントを 始める 学年</b>' +
@@ -5905,10 +5936,18 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
       '<div class="pset"><b class="pset-h">② プリント中の「●●●」(今 何問目かの しるし)</b>' +
       '<div class="bk-body">問題の 上に 並ぶ ●で、何問 とけたかが 見えるよ。</div>' +
       '<div class="pset-btns" id="psetP"><button type="button" class="btn ' + (on ? 'btn-primary' : 'btn-ghost') + '" data-pb="1">出す</button><button type="button" class="btn ' + (on ? 'btn-ghost' : 'btn-primary') + '" data-pb="0">かくす</button></div></div>' +
-      '<div class="pset"><b class="pset-h">③ この 設定の 鍵</b>' +
+      '<div class="pset"><b class="pset-h">③ 今日の 5枚の くみあわせ</b>' +
+      '<div class="bk-body">プリントの 5枚を なにで 出すか 決めるよ。えらぶと その日から かわるよ(今日 やった 分は そのまま)。</div>' +
+      '<div class="pset-btns pset-col" id="psetM">' + mb + '</div></div>' +
+      '<div class="pset"><b class="pset-h">④ 1問の 制限時間</b>' +
+      '<div class="bk-body">問題の わくが くるっと 回って、時間が へっていくよ。時間が きれたら まちがい あつかいで つぎへ(あとで もう1回 出るよ)。筆算の 問題は 2ばいの 時間。文章題には つかないよ。</div>' +
+      '<div class="pset-btns" id="psetQ">' + qb + '</div></div>' +
+      '<div class="pset"><b class="pset-h">⑤ この 設定の 鍵</b>' +
       '<div class="bk-body">4けたの 数字で 守って います。</div>' +
       '<div class="pset-btns"><button type="button" class="btn btn-ghost" id="pinChg">鍵を かえる</button><button type="button" class="btn btn-ghost" id="pinOff">鍵を やめる</button></div></div>',
       [{ label:'閉じる', onClick:closeBk }]);
+    $('psetM').onclick = function(e){ var b = e.target.closest('[data-mm]'); if(!b) return; mixSet(b.getAttribute('data-mm'), b.getAttribute('data-mo')); refreshHome(); openGradeSet(); };
+    $('psetQ').onclick = function(e){ var b = e.target.closest('[data-qt]'); if(!b) return; safeSet('keisan_qtimer', { s:+b.getAttribute('data-qt'), t:Date.now() }); openGradeSet(); };
     $('pinChg').onclick = function(){ openPinSet(true); };
     $('pinOff').onclick = function(){ pinSet('', ''); openGradeSet(); };
     $('psetG').onclick = function(e){ var b = e.target.closest('[data-g]'); if(b) setGrade(+b.getAttribute('data-g')); };
@@ -6431,7 +6470,8 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
   function opName100(o){ return o === 'mix' ? 'ミックス' : OP_META[o].label; }
   function rec100Op(){
     var best = null, bd = null;
-    (mixOpen() ? ['mix','div','sub','add','mul'] : ['div','sub','add','mul']).forEach(function(o){
+    var okOps = shownOps(true);
+    (mixOpen() ? ['mix','div','sub','add','mul'] : ['div','sub','add','mul']).filter(function(o){ return okOps.indexOf(o) >= 0; }).forEach(function(o){
       var l = log100(o), d = l.length ? l[l.length-1].d : '';
       if(bd === null || d < bd){ bd = d; best = o; }
     });
@@ -6469,7 +6509,7 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
     h += '</ul><div class="cp100-note">'+(P.again ? '今日の 1回目の コインは もう もらったよ。2回目からは メダルや 自己ベストで コインを 増やそう!' : '2回目からは「100問 解けたら」が 10分の1に なるよ。メダルの コインは 1日'+Medal.RUN_MAX+'回まで 毎回 もらえるよ。')+'</div></div>';
     return h;
   }
-  function op100(){ return state.w100Op || rec100Op(); }   /* さいしょは いつも おすすめ(コインを もらった あとも、つぎに ひさしぶりの 計算) */
+  function op100(){ return (state.w100Op && shownOps(true).indexOf(state.w100Op) >= 0) ? state.w100Op : rec100Op(); }   /* さいしょは いつも おすすめ(コインを もらった あとも、つぎに ひさしぶりの 計算) */
   /* 「ミックスへの道」: × ÷ それぞれの 目標(正解 MIX100_ACC% 以上・MIX100_MS 以内) */
   function mixPathHTML(){
     var row = function(o){
@@ -6486,7 +6526,7 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
     var name = opName100(op);
     var best = best100(op), hist = log100(op).slice(-7), h = '';
     var ro = rec100Op(), shelf = '<div class="md-shelf" role="radiogroup" aria-label="100問の しゅるい">';
-    SINGLE_OPS.concat(['mix']).forEach(function(o){
+    shownOps(true).forEach(function(o){
       var tp = Medal.topOf(o), lock = o === 'mix' && !mixOpen();
       shelf += '<button class="md-shelf-c'+(o===op ? ' on' : '')+(tp ? ' has' : '')+(lock ? ' lock' : '')+'" data-op100="'+o+'" role="radio" aria-checked="'+(o===op)+'"'+(lock ? ' aria-disabled="true"' : '')+'>' + (o===ro ? '<em>おすすめ</em>' : '') +
         Medal.svg(lock ? 0 : tp) + '<b>'+(lock ? '🔒' : Medal.sym(o))+'</b></button>';
@@ -6703,7 +6743,7 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
   }
   function renderTabs(sel, rec){
     var h = '';
-    SINGLE_OPS.concat(['mix']).forEach(function(op){
+    shownOps(true).forEach(function(op){
       var meta = OP_META[op];
       var sub = op==='mix' ? '混ぜる' : 'Lv'+(currentLevelIndex(op)+1);
       h += '<button class="op-tab'+(op==='mix'?' mix':'')+'" role="tab" data-op="'+op+'" aria-selected="'+(op===sel)+'" style="--c:var('+meta.color+')">' +
@@ -6781,7 +6821,7 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
   }
   function renderOpList(rec){
     var h = '';
-    SINGLE_OPS.forEach(function(op){
+    shownOps(false).forEach(function(op){
       var meta = OP_META[op], info = levelInfoText(op);
       var pct = Math.round(roadProgress(op)*100);
       h += '<button class="op-row" data-op="'+op+'" style="--c:var('+meta.color+')">' +
@@ -6792,7 +6832,7 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
         '<span class="stars-mini">'+miniStars(op)+'</span></button>';
     });
     var mb = bestAccuracy('mix');
-    h += '<button class="op-row mix" data-op="mix"><span class="sym num">MIX</span><span class="mid"><span class="nm">混ぜて 練習</span><span class="meta">'+(mb>0?'自己ベスト '+mb+'%':'＋－×÷ が まざって でるよ')+'</span></span><span class="care-go" style="color:#fff">›</span></button>';
+    if(shownOps(true).indexOf('mix') >= 0) h += '<button class="op-row mix" data-op="mix"><span class="sym num">MIX</span><span class="mid"><span class="nm">混ぜて 練習</span><span class="meta">'+(mb>0?'自己ベスト '+mb+'%':'＋－×÷ が まざって でるよ')+'</span></span><span class="care-go" style="color:#fff">›</span></button>';
     $('opList').innerHTML = h;
   }
   function renderCollection(){
@@ -9171,6 +9211,46 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
     return h;
   }
   function canHissan(q){ if(q.op==='div') return !q.word && q.a >= 10 && q.b >= 2 && q.b <= 99 && q.a % q.b === 0; return (q.op==='add' || q.op==='sub' || q.op==='mul') && Math.max(q.a, q.b) >= 10; }
+  /* 1問ごとの 制限時間(おうちの人が 設定で えらぶ。問題カードの わくが くるっと 回って へる) */
+  var QT = { raf:0, el:null, q:null };
+  function qtSec(){ var v = safeGet('keisan_qtimer'); return v && v.s ? +v.s : 0; }
+  function qtStop(){ if(QT.raf) cancelAnimationFrame(QT.raf); QT.raf = 0; if(QT.el && QT.el.parentNode) QT.el.parentNode.removeChild(QT.el); QT.el = null; QT.q = null; }
+  function qtStart(q){
+    qtStop();
+    var sec = qtSec();
+    if(!sec || state.mode !== 'accuracy' || q.word || wpNeedsOp(q)) return;
+    var card = $('problemCard'), w = card.offsetWidth, h = card.offsetHeight;
+    if(!w || !h) return;
+    var rad = parseFloat(getComputedStyle(card).borderTopLeftRadius) || 26, ns = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(ns, 'svg'); svg.setAttribute('class', 'qt-ring'); svg.setAttribute('width', w); svg.setAttribute('height', h); svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+    var r = document.createElementNS(ns, 'rect');
+    r.setAttribute('x', 2); r.setAttribute('y', 2); r.setAttribute('width', w - 4); r.setAttribute('height', h - 4); r.setAttribute('rx', Math.max(2, rad - 2)); r.setAttribute('pathLength', 100);
+    r.setAttribute('stroke-dasharray', '100'); r.setAttribute('stroke-dashoffset', '0');
+    svg.appendChild(r); card.appendChild(svg);
+    QT.el = svg; QT.q = q;
+    if(q._qtEl == null) q._qtEl = 0;
+    var last = performance.now();
+    function tick(now){
+      if(QT.q !== q || state.current !== q || views.play.hidden){ qtStop(); return; }
+      var dt = Math.min(200, now - last); last = now;
+      if(!document.hidden && $('bkModal').hidden && !busy) q._qtEl += dt;
+      var limit = sec * (q.hs ? 2 : 1) * 1000, f = Math.min(1, q._qtEl / limit);
+      r.setAttribute('stroke-dashoffset', String(f * 100));
+      r.setAttribute('class', f > .75 ? 'hot' : f > .5 ? 'warm' : '');
+      if(f >= 1 && !busy){ qtStop(); qtTimeout(q); return; }
+      QT.raf = requestAnimationFrame(tick);
+    }
+    QT.raf = requestAnimationFrame(tick);
+  }
+  function qtTimeout(q){
+    busy = true;
+    q.mistakes++;
+    flashFeedback(false, q.answer);
+    say('時間切れ! 次は 頑張ろう');
+    state.queue.push(q.id);
+    $('okKey').disabled = true;
+    setTimeout(function(){ busy = false; nextAccuracyProblem(); }, 1050);
+  }
   function renderProblem(){
     if(state.print && state.print.kind==='challenge') updateLevelTag();
     state.inputBuf = ''; state.hsCells = null; state.hsSel = 0; state.hsCarry = null; state.hsCSel = -1; state.dv = null;
@@ -9218,6 +9298,7 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
     csw.textContent = carryOn() ? 'くり上がりの マスを かくす' : 'くり上がりの マスを 出す';
     updateAnswerBox();
     $('okKey').disabled = true;
+    qtStart(q);
   }
 
   /* わり算の 筆算(たてる → かける → ひく → おろす)。こたえは 上の 「たてた 数」で 決まる */
