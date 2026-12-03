@@ -5983,6 +5983,20 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
   /* ---------- レベルの 地図 と クラス分けテスト(くもん風: 今の 自分の いちを 知る) ---------- */
   var Lv = (function(){
     var PER = 3, PASS = 2;   /* 1だんかい 3問、2問 正解で つぎの だんかいへ */
+    /* テストの 筆算: プリントと 同じ 1桁ずつの マスの 形。答えは 一の位から 右に 入れる */
+    function lvHissan(op, q, ans){
+      var a = String(q.a), b = String(q.b);
+      var ansW = op === 'sub' ? a.length : (op === 'add' ? Math.max(a.length, b.length) + 1 : a.length + b.length);
+      var w = Math.max(a.length + 1, b.length + 1, ansW), cells = '', first = ansW - ans.length;
+      for(var i = 0; i < ansW; i++){
+        var d = i >= first ? ans.charAt(i - first) : '';
+        cells += '<span class="hs-c' + (i === first - 1 ? ' next' : '') + '"><span>' + d + '</span></span>';
+      }
+      return '<div class="lt-q lt-h"><div class="hissan num">' +
+        '<div class="hs-row">' + hsCells(a, w) + '</div>' +
+        '<div class="hs-row"><span class="hs-c hs-op">' + OP_META[op].symbol + '</span>' + hsCells(b, w - 1) + '</div>' +
+        '<div class="hs-line"></div><div class="hs-row hs-ans">' + cells + '</div></div><div class="lt-tip">一の位(右)から 入れよう</div></div>';
+    }
     function placed(op){ return !!safeGet('keisan_placed_' + op); }
     function steps(op){
       var n = LEVELS[op].length, cur = currentLevelIndex(op), a = activePet(), h = '';
@@ -6054,7 +6068,7 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
       function qHTML(){
         var q = T.q, sym = OP_META[op].symbol, a = '<span class="lt-a">'+(T.ans === '' ? '?' : T.ans)+'</span>';
         if(!vertOn()) return '<div class="lt-q num">'+q.a+' '+sym+' '+q.b+' = '+a+'</div>';
-        return '<div class="lt-q lt-v num"><div class="r">'+q.a+'</div><div class="r"><i>'+sym+'</i>'+q.b+'</div><div class="ln"></div><div class="r">'+a+'</div><div class="lt-tip">一の位(右)から 入れよう</div></div>';
+        return lvHissan(op, q, T.ans);
       }
       function draw(){
         ov.innerHTML = '<div class="lt-top"><button class="lt-x" data-lt="x" aria-label="やめる">✕</button><b>'+label+'の レベルアップ挑戦</b></div>' +
@@ -6093,7 +6107,7 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
         /* 筆算(縦書き)は 一の位から 書くので、新しい 数字は 左に ふえる */
         if(vertOn()){ if(k === 'b') T.ans = T.ans.slice(1); else if(T.ans.length < 6) T.ans = k + T.ans; }
         else if(k === 'b') T.ans = T.ans.slice(0, -1); else if(T.ans.length < 6) T.ans += k;
-        var a = ov.querySelector('.lt-a'); if(a) a.textContent = T.ans === '' ? '?' : T.ans;
+        var qe = ov.querySelector('.lt-q'); if(qe) qe.outerHTML = qHTML();
       }
       ov.addEventListener('click', function(e){
         var b = e.target.closest('[data-lt]'); if(!b) return;
@@ -6124,7 +6138,7 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
       function qHTML(){
         var q = T.q, sym = OP_META[op].symbol, a = '<span class="lt-a">'+(T.ans === '' ? '?' : T.ans)+'</span>';
         if(!vertOn()) return '<div class="lt-q num">'+q.a+' '+sym+' '+q.b+' = '+a+'</div>';
-        return '<div class="lt-q lt-v num"><div class="r">'+q.a+'</div><div class="r"><i>'+sym+'</i>'+q.b+'</div><div class="ln"></div><div class="r">'+a+'</div><div class="lt-tip">一の位(右)から 入れよう</div></div>';
+        return lvHissan(op, q, T.ans);
       }
       function draw(){
         var q = T.q, ph = Math.round(T.lv / n * 100);
@@ -6163,7 +6177,7 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
         /* 筆算(縦書き)は 一の位から 書くので、新しい 数字は 左に ふえる */
         if(vertOn()){ if(k === 'b') T.ans = T.ans.slice(1); else if(T.ans.length < 6) T.ans = k + T.ans; }
         else if(k === 'b') T.ans = T.ans.slice(0, -1); else if(T.ans.length < 6) T.ans += k;
-        var a = ov.querySelector('.lt-a'); if(a) a.textContent = T.ans === '' ? '?' : T.ans;
+        var qe = ov.querySelector('.lt-q'); if(qe) qe.outerHTML = qHTML();
       }
       ov.addEventListener('click', function(e){
         var b = e.target.closest('[data-lt]'); if(!b) return;
