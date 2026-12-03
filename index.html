@@ -5505,13 +5505,17 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
       { name:'簡単',   desc:'2〜5の段',        need:3, gen:function(){ var a=pick(2,9),b=pick(2,5); return {a:a,b:b,answer:a*b}; } },
       { name:'普通',     desc:'2〜9の段(九九全部)', need:3, gen:function(){ var a=pick(2,9),b=pick(2,9); return {a:a,b:b,answer:a*b}; } },
       { name:'難しい', desc:'2桁 × 1桁',         need:3, gen:function(){ var a=pick(11,99),b=pick(2,9); return {a:a,b:b,answer:a*b}; } },
-      { name:'とても難しい', desc:'3桁 × 1桁',       need:0, gen:function(){ var a=pick(101,999),b=pick(2,9); return {a:a,b:b,answer:a*b}; } }
+      { name:'とても難しい', desc:'3桁 × 1桁',       need:3, gen:function(){ var a=pick(101,999),b=pick(2,9); return {a:a,b:b,answer:a*b}; } },
+      { name:'2桁 × 2桁',   desc:'2桁 × 2桁',       need:3, gen:function(){ var a=pick(11,99),b=pick(11,99); return {a:a,b:b,answer:a*b}; } },
+      { name:'3桁 × 2桁',   desc:'3桁 × 2桁',       need:0, gen:function(){ var a=pick(101,999),b=pick(11,99); return {a:a,b:b,answer:a*b}; } }
     ],
     div:[
       { name:'簡単',   desc:'2〜5で割る',            need:3, gen:function(){ var b=pick(2,5),q=pick(2,5); return {a:b*q,b:b,answer:q}; } },
       { name:'普通',     desc:'2〜9で割る(九九の逆)', need:3, gen:function(){ var b=pick(2,9),q=pick(2,9); return {a:b*q,b:b,answer:q}; } },
       { name:'難しい', desc:'答えが2桁になることも',    need:3, gen:function(){ var b=pick(2,9),q=pick(2,12); return {a:b*q,b:b,answer:q}; } },
-      { name:'とても難しい', desc:'2桁 ÷ 1桁(答えが2桁)', need:0, gen:function(){ var b=pick(2,9),q=pick(10,Math.floor(99/b)); return {a:b*q,b:b,answer:q}; } }
+      { name:'とても難しい', desc:'2桁 ÷ 1桁(答えが2桁)', need:3, gen:function(){ var b=pick(2,9),q=pick(10,Math.floor(99/b)); return {a:b*q,b:b,answer:q}; } },
+      { name:'3桁 ÷ 1桁',   desc:'3桁 ÷ 1桁(割り切れる)', need:3, gen:function(){ var b=pick(2,9),q=pick(Math.ceil(100/b),Math.floor(999/b)); return {a:b*q,b:b,answer:q}; } },
+      { name:'3桁 ÷ 2桁',   desc:'3桁 ÷ 2桁(割り切れる)', need:0, gen:function(){ var b=pick(11,50),q=pick(Math.ceil(100/b),Math.floor(999/b)); return {a:b*q,b:b,answer:q}; } }
     ]
   };
 
@@ -6136,7 +6140,9 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
   function nextSheetOp(){ return sheetPlan()[nextSlot()]; }
   function printTarget(op, n, rv){
     var lv = op==='mix' ? 2 : (rv!=null ? rv : currentLevelIndex(op));
-    return Math.round(TARGET_SEC[Math.min(lv, TARGET_SEC.length-1)] * n / 10);
+    var base = TARGET_SEC[Math.min(lv, TARGET_SEC.length-1)];
+    if((op==='mul' || op==='div') && lv >= 4) base = lv === 4 ? 240 : 300;   /* 2桁×2桁・3桁÷1桁 / 3桁×2桁・3桁÷2桁 は 筆算で 時間が かかる */
+    return Math.round(base * n / 10);
   }
   function fmtSec(sec){ var m = Math.floor(sec/60), x = sec%60; return m>0 ? m+'分'+(x<10?'0':'')+x+'秒' : x+'秒'; }
   function printLog(){ return safeGet('keisan_print_log') || []; }
@@ -9150,6 +9156,7 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
     /* 3けた同士・2けた×2けたのような 難しい 問題は さいしょから 筆算(「暗算でとく」で かえられる) */
     if(q.op==='add' || q.op==='sub') return q.a >= 100 && q.b >= 100;
     if(q.op==='mul') return q.a >= 10 && q.b >= 10;
+    if(q.op==='div') return q.b >= 10;   /* 2けたで わるのは さいしょから 筆算 */
     return false;
   }
   function hsCells(str, w){
@@ -9158,7 +9165,7 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
     for(var j=0;j<str.length;j++) h += '<span class="hs-c">'+str[j]+'</span>';
     return h;
   }
-  function canHissan(q){ if(q.op==='div') return !q.word && q.a >= 10 && q.b >= 2 && q.b <= 9 && q.a % q.b === 0; return (q.op==='add' || q.op==='sub' || q.op==='mul') && Math.max(q.a, q.b) >= 10; }
+  function canHissan(q){ if(q.op==='div') return !q.word && q.a >= 10 && q.b >= 2 && q.b <= 99 && q.a % q.b === 0; return (q.op==='add' || q.op==='sub' || q.op==='mul') && Math.max(q.a, q.b) >= 10; }
   function renderProblem(){
     if(state.print && state.print.kind==='challenge') updateLevelTag();
     state.inputBuf = ''; state.hsCells = null; state.hsSel = 0; state.hsCarry = null; state.hsCSel = -1; state.dv = null;
