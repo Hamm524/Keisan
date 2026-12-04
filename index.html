@@ -1943,7 +1943,7 @@
   .card-wrap{ flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px; min-height:150px; position:relative; }
   .problem-card{
     width:100%; background:var(--surface); border-radius:26px; box-shadow:var(--shadow);
-    padding:26px 18px; display:flex; flex-direction:column; align-items:center; gap:14px;
+    padding:26px 18px; display:flex; flex-direction:column; align-items:center; gap:14px; position:relative;
     border:3px solid transparent; transition:border-color .12s ease, transform .12s ease;
   }
   .problem-card.flash-good{ border-color:var(--good); }
@@ -1984,6 +1984,12 @@
 
   /* ---- result ---- */
   #view-result{ gap:14px; }
+  .res-time{ text-align:center; background:var(--surface); border-radius:22px; box-shadow:var(--shadow); padding:12px 14px; margin:6px 0; }
+  .res-time .rt-l{ font-size:12px; font-weight:800; color:var(--ink-soft); }
+  .res-time .rt-n{ font-family:'Fredoka',sans-serif; font-size:56px; font-weight:700; line-height:1.1; color:var(--ink); }
+  .res-time.fast .rt-n{ color:var(--good); }
+  .res-time .rt-g{ font-size:13px; font-weight:800; color:var(--ink-soft); }
+  .res-time.fast .rt-g{ color:var(--good); }
   .result-hero{
     background:var(--surface); border-radius:26px; box-shadow:var(--shadow);
     padding:16px 16px 18px; text-align:center; display:flex; flex-direction:column; align-items:center; gap:4px;
@@ -2081,6 +2087,7 @@
   .modal[hidden]{ display:none; }
   .modal-card{
     width:100%; max-width:340px; background:var(--surface); border-radius:26px; box-shadow:var(--shadow);
+    max-height:calc(100vh - 32px); max-height:calc(100dvh - 32px); overflow-y:auto; overscroll-behavior:contain;
     padding:18px 18px 18px; text-align:center; display:flex; flex-direction:column; gap:8px;
     animation:modal-in .3s ease; max-height:calc(100dvh - 32px); overflow-y:auto; -webkit-overflow-scrolling:touch;
   }
@@ -2317,6 +2324,7 @@
   .hs-ans .hs-c{ cursor:pointer; -webkit-tap-highlight-color:transparent; }
   .hs-ans .hs-c::before{ content:''; position:absolute; inset:0 3px; border-radius:10px; background:var(--surface-2); border:2px solid var(--line); z-index:0; }
   .hs-ans .hs-c.next::before{ border-color:var(--live); }
+  .hs-ans.off .hs-c.next::before{ border-color:var(--line); }
   .hs-ans .hs-c span{ position:relative; z-index:1; }
   .hs-switch{ border:1.5px solid var(--line); background:var(--surface); color:var(--ink-soft); border-radius:100px; padding:5px 14px; font:inherit; font-size:12.5px; font-weight:700; cursor:pointer; margin-top:-4px; }
   /* かけ算の くり上がりを 小さく 書く マス(設定で 出す/かくす) */
@@ -2712,6 +2720,8 @@
   .lm-btn{ flex:none; border:2px solid var(--line); background:var(--surface); border-radius:12px; padding:6px 8px; font:inherit; font-size:12px; font-weight:900; color:var(--ink-soft); cursor:pointer; }
   .lm-btns{ display:flex; flex-direction:column; gap:4px; } .lm-btn.chk{ border-color:var(--live); color:var(--live); }
   .lm-btn.ask{ border-color:var(--gold-deep); color:var(--gold-deep); background:color-mix(in srgb, var(--gold) 16%, var(--surface)); }
+  .lt-rem{ text-align:center; font-size:30px; font-weight:700; margin-top:6px; display:flex; align-items:center; justify-content:center; gap:6px; }
+  .lt-tip{ font-size:11px; font-weight:800; color:var(--ink-soft); text-align:center; margin-top:4px; }
   .lt{ position:fixed; inset:0; z-index:99990; background:var(--bg, #faf5ea); display:flex; flex-direction:column; align-items:center; padding:14px 16px 24px; overflow:auto; }
   .lt-top{ width:100%; max-width:420px; display:flex; align-items:center; gap:10px; font-size:15px; }
   .lt-x{ border:none; background:var(--surface); border-radius:50%; width:34px; height:34px; font-size:16px; cursor:pointer; }
@@ -2795,6 +2805,8 @@
   button.chip{ font:inherit; cursor:pointer; touch-action:manipulation; }
   button.chip:disabled{ cursor:default; }
   button.chip.now small{ color:var(--c); }
+  .qt-ring{ position:absolute; left:-3px; top:-3px; pointer-events:none; overflow:visible; } .qt-ring rect{ fill:none; stroke:var(--good); stroke-width:5; stroke-linecap:round; transition:stroke .3s; } .qt-ring rect.warm{ stroke:#f0a020; } .qt-ring rect.hot{ stroke:var(--bad); }
+  .pset-col{ flex-direction:column; align-items:stretch; } .pset-col .btn{ text-align:left; }
   .pin-in, .pin-hint{ display:block; width:100%; box-sizing:border-box; margin:8px 0 0; padding:10px 12px; border:2px solid var(--line); border-radius:12px; font:inherit; font-size:20px; font-weight:800; text-align:center; background:var(--surface); color:var(--ink); } .pin-in{ letter-spacing:.4em; } .pin-hint{ font-size:14px; letter-spacing:0; }
   .pin-msg{ min-height:1.4em; margin-top:6px; font-size:12px; font-weight:800; color:var(--ink-soft); text-align:center; }
   .gset{ display:block; margin:6px auto 0; padding:2px 8px; border:none; background:none; color:var(--ink-soft); font:inherit; font-size:11px; font-weight:800; text-decoration:underline; cursor:pointer; }
@@ -3627,6 +3639,7 @@
     <section class="result-hero">
       <div class="result-pet" id="resultPet"></div>
       <p class="result-say" id="resultSay"></p>
+      <div class="res-time" id="resTime" hidden></div>
       <div class="stars" id="stars"></div>
       <h1 id="resultTitle"></h1>
       <p id="resultSub"></p>
@@ -5550,6 +5563,16 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
       ALL];
     D[0].steps = [st('2・3で 割る', mb(2, 3)), st('4・5で 割る', mb(4, 5)), ALL];
     D[1].steps = [st('6・7で 割る', mb(6, 7)), st('8・9で 割る', mb(8, 9)), ALL];
+    /* テストだけ: あまりの ある 割り算も 出す(プリントは 割り切れる 問題のまま) */
+    function dgT(bMin, bMax, qLo, qHi){
+      var b = pick(bMin, bMax), r = Math.random() < .6 ? pick(1, b - 1) : 0;
+      var lo = Math.ceil(qLo(b)), up = Math.floor(qHi(b, r)); if(up < lo) up = lo;
+      var q = pick(lo, up);
+      return { a:b * q + r, b:b, answer:q, rem:r, hasRem:true };
+    }
+    D[3].genTest = function(){ return dgT(2, 9, function(b){ return 10; }, function(b, r){ return (99 - r) / b; }); };
+    D[4].genTest = function(){ return dgT(2, 9, function(b){ return 100 / b; }, function(b, r){ return (999 - r) / b; }); };
+    D[5].genTest = function(){ return dgT(11, 50, function(b){ return 100 / b; }, function(b, r){ return (999 - r) / b; }); };
     D[2].steps = [
       st('答えが 2〜5', null, function(){ var b = pick(2, 9), q = pick(2, 5); return { a:b * q, b:b, answer:q }; }),
       st('答えが 2〜9', null, function(){ var b = pick(2, 9), q = pick(2, 9); return { a:b * q, b:b, answer:q }; }),
@@ -5839,13 +5862,35 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
   }
   /* ---------- 今日の 5枚は アプリが 決める(自分の 進み具合に 合わせて) ---------- */
   function progressOf(op){ var lv = currentLevelIndex(op); return lv * 3 + Math.min(3, clearsAtLevel(op, lv)); }
+  /* 5枚の くみあわせ(おうちの人が えらぶ): auto=おまかせ / md=×と÷だけ(a=×3枚÷2枚, b=×2枚÷3枚) / one=1しゅるい5枚 */
+  function mixGet(){ var v = safeGet('keisan_mix5'); return (v && v.m) ? v : { m:'auto' }; }
+  function mixSet(m, op){ safeSet('keisan_mix5', { m:m, op:op || '', t:Date.now() }); safeSet('keisan_plan', null); }
+  function mixKey(){ var v = mixGet(); return v.m === 'one' ? 'one:' + (v.op || 'mul') : v.m; }
+  function mixOps(){
+    var v = mixGet();
+    if(v.m === 'mda') return ['mul', 'div', 'mul', 'div', 'mul'];
+    if(v.m === 'mdb') return ['div', 'mul', 'div', 'mul', 'div'];
+    if(v.m === 'one'){ var o = SINGLE_OPS.indexOf(v.op) >= 0 ? v.op : 'mul'; return [o, o, o, o, o]; }
+    return null;
+  }
+  /* ホームに 出す 計算: おまかせ=ぜんぶ+ミックス / ×÷だけ=× ÷ / 1しゅるい=その1つ(ミックスは おまかせの ときだけ) */
+  function shownOps(withMix){
+    var v = mixGet(), ops = v.m === 'auto' ? SINGLE_OPS.slice() : v.m === 'one' ? [SINGLE_OPS.indexOf(v.op) >= 0 ? v.op : 'mul'] : ['mul', 'div'];
+    if(withMix && v.m === 'auto') ops.push('mix');
+    return ops;
+  }
   function sheetPlan(){
-    var t = todayKey(), rec = safeGet('keisan_plan');
-    if(rec && rec.d === t && rec.ops && rec.ops.length === DAILY_SHEETS && rec.ops[DAILY_SHEETS - 1] === 'mix') return rec.ops;
+    var t = todayKey(), rec = safeGet('keisan_plan'), mo = mixOps(), key = mixKey();
+    if(mo){
+      if(rec && rec.d === t && rec.key === key && rec.ops && rec.ops.length === DAILY_SHEETS) return rec.ops;
+      safeSet('keisan_plan', { d:t, ops:mo, key:key });
+      return mo;
+    }
+    if(rec && rec.d === t && (rec.key == null || rec.key === 'auto') && rec.ops && rec.ops.length === DAILY_SHEETS && rec.ops[DAILY_SHEETS - 1] === 'mix') return rec.ops;
     /* 5枚目は ふりかえりの ミックス(今日 まちがいが 多かった 計算を 多めに。同じ 計算を もう1枚だと「さっき やった」に なるため) */
     var off = Math.max(0, SINGLE_OPS.indexOf('mul')), ops = SINGLE_OPS.slice(off).concat(SINGLE_OPS.slice(0, off));
     ops.push('mix');
-    safeSet('keisan_plan', { d:t, ops:ops });
+    safeSet('keisan_plan', { d:t, ops:ops, key:'auto' });
     return ops;
   }
   var G3_START = { add:3, sub:3, mul:2, div:2 };
@@ -5897,6 +5942,12 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
   }
   function openGradeSet(){
     var on = pbarOn();
+    var mg = mixGet(), mk = mixKey();
+    function mbtn(key, lab, m, op){ return '<button type="button" class="btn ' + (mk === key ? 'btn-primary' : 'btn-ghost') + '" data-mm="' + m + '" data-mo="' + (op || '') + '">' + lab + '</button>'; }
+    var mb = mbtn('auto', 'おまかせ(× ÷ ＋ － ミックス)', 'auto') + mbtn('mda', '×と÷だけ(× 3枚・÷ 2枚)', 'mda') + mbtn('mdb', '×と÷だけ(× 2枚・÷ 3枚)', 'mdb') +
+      SINGLE_OPS.map(function(o){ return mbtn('one:' + o, OP_META[o].symbol + ' だけ 5枚', 'one', o); }).join('');
+    var qs0 = qtSec();
+    var qb = [[0, 'なし'], [15, '15秒'], [30, '30秒'], [60, '60秒']].map(function(a){ return '<button type="button" class="btn ' + (qs0 === a[0] ? 'btn-primary' : 'btn-ghost') + '" data-qt="' + a[0] + '">' + a[1] + '</button>'; }).join('');
     var gb = [1, 2, 3, 4].map(function(g){ return '<button type="button" class="btn ' + (g === pgrade() ? 'btn-primary' : 'btn-ghost') + '" data-g="' + g + '">小' + g + '</button>'; }).join('');
     openBk('<div class="bk-title">おうちの人の 設定</div>' +
       '<div class="pset"><b class="pset-h">① プリントを 始める 学年</b>' +
@@ -5905,10 +5956,18 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
       '<div class="pset"><b class="pset-h">② プリント中の「●●●」(今 何問目かの しるし)</b>' +
       '<div class="bk-body">問題の 上に 並ぶ ●で、何問 とけたかが 見えるよ。</div>' +
       '<div class="pset-btns" id="psetP"><button type="button" class="btn ' + (on ? 'btn-primary' : 'btn-ghost') + '" data-pb="1">出す</button><button type="button" class="btn ' + (on ? 'btn-ghost' : 'btn-primary') + '" data-pb="0">かくす</button></div></div>' +
-      '<div class="pset"><b class="pset-h">③ この 設定の 鍵</b>' +
+      '<div class="pset"><b class="pset-h">③ 今日の 5枚の くみあわせ</b>' +
+      '<div class="bk-body">プリントの 5枚を なにで 出すか 決めるよ。えらぶと その日から かわるよ(今日 やった 分は そのまま)。</div>' +
+      '<div class="pset-btns pset-col" id="psetM">' + mb + '</div></div>' +
+      '<div class="pset"><b class="pset-h">④ 1問の 制限時間</b>' +
+      '<div class="bk-body">問題の わくが くるっと 回って、時間が へっていくよ。時間が きれたら まちがい あつかいで つぎへ(あとで もう1回 出るよ)。筆算の 問題は 2ばいの 時間。文章題には つかないよ。</div>' +
+      '<div class="pset-btns" id="psetQ">' + qb + '</div></div>' +
+      '<div class="pset"><b class="pset-h">⑤ この 設定の 鍵</b>' +
       '<div class="bk-body">4けたの 数字で 守って います。</div>' +
       '<div class="pset-btns"><button type="button" class="btn btn-ghost" id="pinChg">鍵を かえる</button><button type="button" class="btn btn-ghost" id="pinOff">鍵を やめる</button></div></div>',
       [{ label:'閉じる', onClick:closeBk }]);
+    $('psetM').onclick = function(e){ var b = e.target.closest('[data-mm]'); if(!b) return; mixSet(b.getAttribute('data-mm'), b.getAttribute('data-mo')); refreshHome(); openGradeSet(); };
+    $('psetQ').onclick = function(e){ var b = e.target.closest('[data-qt]'); if(!b) return; safeSet('keisan_qtimer', { s:+b.getAttribute('data-qt'), t:Date.now() }); openGradeSet(); };
     $('pinChg').onclick = function(){ openPinSet(true); };
     $('pinOff').onclick = function(){ pinSet('', ''); openGradeSet(); };
     $('psetG').onclick = function(e){ var b = e.target.closest('[data-g]'); if(b) setGrade(+b.getAttribute('data-g')); };
@@ -5936,6 +5995,113 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
   /* ---------- レベルの 地図 と クラス分けテスト(くもん風: 今の 自分の いちを 知る) ---------- */
   var Lv = (function(){
     var PER = 3, PASS = 2;   /* 1だんかい 3問、2問 正解で つぎの だんかいへ */
+    /* テストの 割り算: プリントと 同じ ÷の 筆算(たてる → かける → ひく → おろす)。判定は 商(たてた 数)だけ */
+    function lvDvInit(T){
+      var P = Hsl._plan('div', T.q.a, T.q.b), seq = [], vals = {};
+      P.steps.forEach(function(st){ st.cells.forEach(function(id){ if(P.byId[id].kind === 'in'){ if(id[0] === 'b') vals[id] = String(P.byId[id].v); else seq.push(id); } }); });
+      if(T.q.hasRem) seq.push('rem');
+      T.dv = { P:P, seq:seq, vals:vals, sel:0 };
+    }
+    function lvRemOk(T){ if(!T.q.hasRem) return true; var v = T.dv && T.dv.vals.rem; return v !== undefined && v !== '' && +v === (T.q.rem | 0); }
+    function lvDvAns(T){
+      var D = T.dv, qs = D.seq.filter(function(id){ return id[0] === 'q'; });
+      return qs.every(function(id){ return D.vals[id] != null && D.vals[id] !== ''; }) ? qs.map(function(id){ return D.vals[id]; }).join('') : '';
+    }
+    function lvDiv(T){
+      if(!T.dv) lvDvInit(T);
+      var D = T.dv, P = D.P, cur = D.seq[D.sel], cs = cur === 'rem' ? P.steps.length - 1 : P.byId[cur].step, h = '', maxR = 0;
+      P.cells.forEach(function(c){ if(c.kind !== 'in' || c.step <= cs) maxR = Math.max(maxR, c.r); });
+      P.lines.forEach(function(l){ if(l.step <= cs) maxR = Math.max(maxR, l.r); });
+      var rows = []; for(var r = 0; r <= maxR; r++) rows.push(P.rowKind[r] === 'line' ? '7px' : '1.22em');
+      P.lines.forEach(function(l){ if(l.step <= cs) h += '<i class="hl-line'+(l.roof ? ' roof' : '')+'" style="grid-row:'+(l.r+1)+';grid-column:'+(l.c1+1)+' / '+(l.c2+2)+'"></i>'; });
+      if(P.bracket) h += '<span class="hl-br" style="grid-row:'+(P.bracket.r+1)+';grid-column:'+(P.bracket.c+1)+'"><svg viewBox="0 0 20 52" preserveAspectRatio="none"><path d="M5 1 Q19 26 5 51"/></svg></span>';
+      P.cells.forEach(function(c){
+        if(c.kind === 'in' && c.step > cs) return;
+        var cls = 'hl-c', txt = '';
+        if(c.kind === 'given') txt = c.v;
+        else{
+          cls += ' in'; var v = D.vals[c.id];
+          if(v != null && v !== ''){ txt = v; cls += ' ok'; } else cls += c.id === cur ? ' cur' : ' empty';
+          if(c.id === cur && v) cls += ' cur';
+          if(c.id[0] === 'b') cls = 'hl-c';
+        }
+        h += '<span class="'+cls+'"'+(c.kind === 'in' && c.id[0] !== 'b' ? ' data-cid="'+c.id+'"' : '')+' style="grid-row:'+(c.r+1)+';grid-column:'+(c.c+1)+'">'+txt+'</span>';
+      });
+      var st = P.steps[cs], nm = ['たてる','かける','ひく','おろす'][st.chip];
+      var remH = T.q.hasRem ? '<div class="lt-rem num">あまり <span class="hl-c in'+((D.vals.rem || '') !== '' ? ' ok' : '')+(cur === 'rem' ? ' cur' : (D.vals.rem ? '' : ' empty'))+'" data-cid="rem" style="min-width:1.3em;display:inline-flex">'+(D.vals.rem || '')+'</span></div>' : '';
+      var tip = cur === 'rem' ? 'あまりは いくつ?(わりきれる ときは 0)' : '①②③④'.charAt(st.chip)+' '+nm+': '+(st.chip === 0 ? '答えの 数を 上に' : st.chip === 1 ? 'わる数 × 上の 数 を 下に' : 'ひき算を して 下に 書こう');
+      return '<div class="lt-q lt-h"><div class="hl-grid num div" style="grid-template-columns:repeat('+P.cols+',1.05em);grid-template-rows:'+rows.join(' ')+'">'+h+'</div>'+remH+'<div class="lt-tip">'+tip+'</div></div>';
+    }
+    document.addEventListener('click', function(e){
+      var c = e.target.closest && e.target.closest('#lvTest .hl-c.in[data-cid]'); if(!c) return;
+      var ov = $('lvTest'), fn = ov && ov._lvDvTap; if(fn) fn(c.getAttribute('data-cid'));
+    });
+    /* テストの 筆算: プリントと 同じ 1桁ずつの マスの 形。答えは 一の位から 右に 入れる。
+       かけ算で かける数が 2桁以上の ときは、途中の 段(かける数の 一の位 → 十の位…)も 書く */
+    function lvPartLens(q){
+      var bs = String(q.b), out = [];
+      for(var j = 0; j < bs.length; j++) out.push(String(q.a * (+bs.charAt(bs.length - 1 - j))).length);
+      return out;
+    }
+    function lvMulti(op, q, vert){ return vert && op === 'mul' && String(q.b).length >= 2; }
+    function lvKey(T, op, vert, k){
+      var q = T.q;
+      if(lvMulti(op, q, vert)){
+        var kk = String(q.b).length, exp = lvPartLens(q);
+        if(!T.part) { T.part = []; for(var z = 0; z < kk; z++) T.part.push(''); T.cur = 0; }
+        if(k === 'b'){
+          if(T.cur >= kk){ if(T.ans === ''){ T.cur = kk - 1; T.part[T.cur] = T.part[T.cur].slice(1); } else T.ans = T.ans.slice(1); }
+          else{ if(T.part[T.cur] === '' && T.cur > 0) T.cur--; T.part[T.cur] = T.part[T.cur].slice(1); }
+        }else if(T.cur < kk){
+          T.part[T.cur] = k + T.part[T.cur];
+          if(T.part[T.cur].length >= exp[T.cur]) T.cur++;
+        }else if(T.ans.length < 6) T.ans = k + T.ans;
+        return;
+      }
+      if(op === 'div'){
+        if(!T.dv) lvDvInit(T);
+        var D = T.dv;
+        var cid = D.seq[D.sel];
+        if(cid === 'rem'){
+          if(k === 'b'){ if(!D.vals.rem && D.sel > 0){ D.sel--; D.vals[D.seq[D.sel]] = ''; } else D.vals.rem = (D.vals.rem || '').slice(0, -1); }
+          else if((D.vals.rem || '').length < 2) D.vals.rem = (D.vals.rem || '') + k;
+        }
+        else if(k === 'b'){ if(!D.vals[cid] && D.sel > 0) D.sel--; D.vals[D.seq[D.sel]] = ''; }
+        else{ D.vals[cid] = String(k); if(D.sel < D.seq.length - 1) D.sel++; }
+        T.ans = lvDvAns(T);
+        return;
+      }
+      if(vert){ if(k === 'b') T.ans = T.ans.slice(1); else if(T.ans.length < 6) T.ans = k + T.ans; }
+      else if(k === 'b') T.ans = T.ans.slice(0, -1); else if(T.ans.length < 6) T.ans += k;
+    }
+    function lvHissan(op, q, ans, T, vert){
+      var a = String(q.a), b = String(q.b), multi = lvMulti(op, q, vert);
+      var ansW = op === 'sub' ? a.length : (op === 'add' ? Math.max(a.length, b.length) + 1 : a.length + b.length);
+      var w = Math.max(a.length + 1, b.length + 1, ansW), cells = '', first = ansW - ans.length;
+      var onFinal = !multi || T.cur >= b.length;
+      for(var i = 0; i < ansW; i++){
+        var d = i >= first ? ans.charAt(i - first) : '';
+        cells += '<span class="hs-c' + (onFinal && i === first - 1 ? ' next' : '') + '"><span>' + d + '</span></span>';
+      }
+      var partHtml = '';
+      if(multi){
+        var exp = lvPartLens(q);
+        for(var j = 0; j < b.length; j++){
+          var P = (T.part && T.part[j]) || '', L = exp[j], pf = L - P.length, st = w - j - L, row = '';
+          for(var x = 0; x < w; x++){
+            var ix = x - st;
+            if(ix >= 0 && ix < L) row += '<span class="hs-c' + (T.cur === j && ix === pf - 1 ? ' next' : '') + '"><span>' + (ix >= pf ? P.charAt(ix - pf) : '') + '</span></span>';
+            else row += '<span class="hs-c"></span>';
+          }
+          partHtml += '<div class="hs-row hs-ans hs-part">' + row + '</div>';
+        }
+        partHtml += '<div class="hs-line"></div>';
+      }
+      return '<div class="lt-q lt-h"><div class="hissan num">' +
+        '<div class="hs-row">' + hsCells(a, w) + '</div>' +
+        '<div class="hs-row"><span class="hs-c hs-op">' + OP_META[op].symbol + '</span>' + hsCells(b, w - 1) + '</div>' +
+        '<div class="hs-line"></div>' + partHtml + '<div class="hs-row hs-ans">' + cells + '</div></div><div class="lt-tip">' + (multi ? '途中の 段を 書いて、さいごに 答えを 書こう(どれも 一の位から)' : '一の位(右)から 入れよう') + '</div></div>';
+    }
     function placed(op){ return !!safeGet('keisan_placed_' + op); }
     function steps(op){
       var n = LEVELS[op].length, cur = currentLevelIndex(op), a = activePet(), h = '';
@@ -5997,17 +6163,20 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
       var T = { i:0, ok:0, ans:'', q:null, done:false, t0:0, seen:{} };
       var ov = document.createElement('div'); ov.id = 'lvTest'; ov.className = 'lt'; ov.style.setProperty('--c', 'var('+OP_META[op].color+')');
       document.body.appendChild(ov);
+      ov._lvDvTap = function(id){ if(!T.dv) return; var ix = T.dv.seq.indexOf(id); if(ix < 0) return; T.dv.sel = ix; var qe = ov.querySelector('.lt-q'); if(qe) qe.outerHTML = qHTML(); };
       var label = OP_META[op].label.replace('練習', '');
       function close(){ document.removeEventListener('keydown', onKey); ov.remove(); backToMap(); }
       function next(){
-        for(var k = 0; k < 20; k++){ T.q = LEVELS[op][cur].gen(); if(!T.seen[T.q.a + '|' + T.q.b]) break; }
+        T.part = null; T.cur = 0; T.dv = null;
+        for(var k = 0; k < 20; k++){ T.q = (LEVELS[op][cur].genTest || LEVELS[op][cur].gen)(); if(!T.seen[T.q.a + '|' + T.q.b]) break; }
         T.seen[T.q.a + '|' + T.q.b] = 1; T.ans = ''; if(!T.t0) T.t0 = Date.now(); draw();
       }
       function vertOn(){ return op !== 'div' && (T.vert != null ? T.vert : (Math.max(T.q.a, T.q.b) >= 100 || (op === 'mul' && T.q.a >= 10))); }
       function qHTML(){
         var q = T.q, sym = OP_META[op].symbol, a = '<span class="lt-a">'+(T.ans === '' ? '?' : T.ans)+'</span>';
+        if(op === 'div') return lvDiv(T);
         if(!vertOn()) return '<div class="lt-q num">'+q.a+' '+sym+' '+q.b+' = '+a+'</div>';
-        return '<div class="lt-q lt-v num"><div class="r">'+q.a+'</div><div class="r"><i>'+sym+'</i>'+q.b+'</div><div class="ln"></div><div class="r">'+a+'</div></div>';
+        return lvHissan(op, q, T.ans, T, vertOn());
       }
       function draw(){
         ov.innerHTML = '<div class="lt-top"><button class="lt-x" data-lt="x" aria-label="やめる">✕</button><b>'+label+'の レベルアップ挑戦</b></div>' +
@@ -6017,7 +6186,7 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
           '<div class="lt-pad">'+[1,2,3,4,5,6,7,8,9].map(function(d){ return '<button data-lt="'+d+'">'+d+'</button>'; }).join('')+'<button data-lt="b">⌫</button><button data-lt="0">0</button><button class="ok" data-lt="ok">✓</button></div>';
       }
       function submit(){
-        if(T.ans !== '' && +T.ans === T.q.answer) T.ok++;
+        if(T.ans !== '' && +T.ans === T.q.answer && lvRemOk(T)) T.ok++;
         T.i++; T.vert = null;
         if(T.i >= CK_N) return result();
         next();
@@ -6043,8 +6212,9 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
       }
       function press(k){
         if(k === 'ok') return submit();
-        if(k === 'b') T.ans = T.ans.slice(0, -1); else if(T.ans.length < 6) T.ans += k;
-        var a = ov.querySelector('.lt-a'); if(a) a.textContent = T.ans === '' ? '?' : T.ans;
+        /* 筆算(縦書き)は 一の位から 書くので、新しい 数字は 左に ふえる */
+        lvKey(T, op, vertOn(), k);
+        var qe = ov.querySelector('.lt-q'); if(qe) qe.outerHTML = qHTML();
       }
       ov.addEventListener('click', function(e){
         var b = e.target.closest('[data-lt]'); if(!b) return;
@@ -6064,8 +6234,9 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
       var n = LEVELS[op].length, T = { op:op, lv:0, i:0, ok:0, q:null, ans:'', done:false, vert:null };
       var ov = document.createElement('div'); ov.id = 'lvTest'; ov.className = 'lt'; ov.style.setProperty('--c', 'var('+OP_META[op].color+')');
       document.body.appendChild(ov);
+      ov._lvDvTap = function(id){ if(!T.dv) return; var ix = T.dv.seq.indexOf(id); if(ix < 0) return; T.dv.sel = ix; var qe = ov.querySelector('.lt-q'); if(qe) qe.outerHTML = qHTML(); };
       function close(){ document.removeEventListener('keydown', onKey); ov.remove(); backToMap(); }
-      function next(){ T.q = LEVELS[op][T.lv].gen(); T.ans = ''; draw(); }
+      function next(){ T.q = (LEVELS[op][T.lv].genTest || LEVELS[op][T.lv].gen)(); T.ans = ''; T.part = null; T.cur = 0; T.dv = null; draw(); }
       /* 筆算で 見る: 3桁いじょう・かけ算の 2桁いじょうは はじめから 縦書き(ボタンで きりかえ。わり算は よこ書きのまま) */
       function vertOn(){
         if(op === 'div') return false;
@@ -6074,8 +6245,9 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
       }
       function qHTML(){
         var q = T.q, sym = OP_META[op].symbol, a = '<span class="lt-a">'+(T.ans === '' ? '?' : T.ans)+'</span>';
+        if(op === 'div') return lvDiv(T);
         if(!vertOn()) return '<div class="lt-q num">'+q.a+' '+sym+' '+q.b+' = '+a+'</div>';
-        return '<div class="lt-q lt-v num"><div class="r">'+q.a+'</div><div class="r"><i>'+sym+'</i>'+q.b+'</div><div class="ln"></div><div class="r">'+a+'</div></div>';
+        return lvHissan(op, q, T.ans, T, vertOn());
       }
       function draw(){
         var q = T.q, ph = Math.round(T.lv / n * 100);
@@ -6086,7 +6258,7 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
           '<div class="lt-pad">'+[1,2,3,4,5,6,7,8,9].map(function(d){ return '<button data-lt="'+d+'">'+d+'</button>'; }).join('')+'<button data-lt="b">⌫</button><button data-lt="0">0</button><button class="ok" data-lt="ok">✓</button></div>';
       }
       function submit(){
-        if(T.ans !== '' && +T.ans === T.q.answer) T.ok++;   /* わからない ときは 空のまま ✓ で つぎへ(まちがい あつかい) */
+        if(T.ans !== '' && +T.ans === T.q.answer && lvRemOk(T)) T.ok++;   /* わからない ときは 空のまま ✓ で つぎへ(まちがい あつかい) */
         T.i++;
         var miss = T.i - T.ok;
         if(T.ok >= PASS && T.i <= PER || T.i === PER){
@@ -6111,8 +6283,9 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
       }
       function press(k){
         if(k === 'ok') return submit();
-        if(k === 'b') T.ans = T.ans.slice(0, -1); else if(T.ans.length < 6) T.ans += k;
-        var a = ov.querySelector('.lt-a'); if(a) a.textContent = T.ans === '' ? '?' : T.ans;
+        /* 筆算(縦書き)は 一の位から 書くので、新しい 数字は 左に ふえる */
+        lvKey(T, op, vertOn(), k);
+        var qe = ov.querySelector('.lt-q'); if(qe) qe.outerHTML = qHTML();
       }
       ov.addEventListener('click', function(e){
         var b = e.target.closest('[data-lt]'); if(!b) return;
@@ -6431,7 +6604,8 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
   function opName100(o){ return o === 'mix' ? 'ミックス' : OP_META[o].label; }
   function rec100Op(){
     var best = null, bd = null;
-    (mixOpen() ? ['mix','div','sub','add','mul'] : ['div','sub','add','mul']).forEach(function(o){
+    var okOps = shownOps(true);
+    (mixOpen() ? ['mix','div','sub','add','mul'] : ['div','sub','add','mul']).filter(function(o){ return okOps.indexOf(o) >= 0; }).forEach(function(o){
       var l = log100(o), d = l.length ? l[l.length-1].d : '';
       if(bd === null || d < bd){ bd = d; best = o; }
     });
@@ -6469,7 +6643,7 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
     h += '</ul><div class="cp100-note">'+(P.again ? '今日の 1回目の コインは もう もらったよ。2回目からは メダルや 自己ベストで コインを 増やそう!' : '2回目からは「100問 解けたら」が 10分の1に なるよ。メダルの コインは 1日'+Medal.RUN_MAX+'回まで 毎回 もらえるよ。')+'</div></div>';
     return h;
   }
-  function op100(){ return state.w100Op || rec100Op(); }   /* さいしょは いつも おすすめ(コインを もらった あとも、つぎに ひさしぶりの 計算) */
+  function op100(){ return (state.w100Op && shownOps(true).indexOf(state.w100Op) >= 0) ? state.w100Op : rec100Op(); }   /* さいしょは いつも おすすめ(コインを もらった あとも、つぎに ひさしぶりの 計算) */
   /* 「ミックスへの道」: × ÷ それぞれの 目標(正解 MIX100_ACC% 以上・MIX100_MS 以内) */
   function mixPathHTML(){
     var row = function(o){
@@ -6486,7 +6660,7 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
     var name = opName100(op);
     var best = best100(op), hist = log100(op).slice(-7), h = '';
     var ro = rec100Op(), shelf = '<div class="md-shelf" role="radiogroup" aria-label="100問の しゅるい">';
-    SINGLE_OPS.concat(['mix']).forEach(function(o){
+    shownOps(true).forEach(function(o){
       var tp = Medal.topOf(o), lock = o === 'mix' && !mixOpen();
       shelf += '<button class="md-shelf-c'+(o===op ? ' on' : '')+(tp ? ' has' : '')+(lock ? ' lock' : '')+'" data-op100="'+o+'" role="radio" aria-checked="'+(o===op)+'"'+(lock ? ' aria-disabled="true"' : '')+'>' + (o===ro ? '<em>おすすめ</em>' : '') +
         Medal.svg(lock ? 0 : tp) + '<b>'+(lock ? '🔒' : Medal.sym(o))+'</b></button>';
@@ -6703,7 +6877,7 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
   }
   function renderTabs(sel, rec){
     var h = '';
-    SINGLE_OPS.concat(['mix']).forEach(function(op){
+    shownOps(true).forEach(function(op){
       var meta = OP_META[op];
       var sub = op==='mix' ? '混ぜる' : 'Lv'+(currentLevelIndex(op)+1);
       h += '<button class="op-tab'+(op==='mix'?' mix':'')+'" role="tab" data-op="'+op+'" aria-selected="'+(op===sel)+'" style="--c:var('+meta.color+')">' +
@@ -6781,7 +6955,7 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
   }
   function renderOpList(rec){
     var h = '';
-    SINGLE_OPS.forEach(function(op){
+    shownOps(false).forEach(function(op){
       var meta = OP_META[op], info = levelInfoText(op);
       var pct = Math.round(roadProgress(op)*100);
       h += '<button class="op-row" data-op="'+op+'" style="--c:var('+meta.color+')">' +
@@ -6792,7 +6966,7 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
         '<span class="stars-mini">'+miniStars(op)+'</span></button>';
     });
     var mb = bestAccuracy('mix');
-    h += '<button class="op-row mix" data-op="mix"><span class="sym num">MIX</span><span class="mid"><span class="nm">混ぜて 練習</span><span class="meta">'+(mb>0?'自己ベスト '+mb+'%':'＋－×÷ が まざって でるよ')+'</span></span><span class="care-go" style="color:#fff">›</span></button>';
+    if(shownOps(true).indexOf('mix') >= 0) h += '<button class="op-row mix" data-op="mix"><span class="sym num">MIX</span><span class="mid"><span class="nm">混ぜて 練習</span><span class="meta">'+(mb>0?'自己ベスト '+mb+'%':'＋－×÷ が まざって でるよ')+'</span></span><span class="care-go" style="color:#fff">›</span></button>';
     $('opList').innerHTML = h;
   }
   function renderCollection(){
@@ -9171,9 +9345,49 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
     return h;
   }
   function canHissan(q){ if(q.op==='div') return !q.word && q.a >= 10 && q.b >= 2 && q.b <= 99 && q.a % q.b === 0; return (q.op==='add' || q.op==='sub' || q.op==='mul') && Math.max(q.a, q.b) >= 10; }
+  /* 1問ごとの 制限時間(おうちの人が 設定で えらぶ。問題カードの わくが くるっと 回って へる) */
+  var QT = { raf:0, el:null, q:null };
+  function qtSec(){ var v = safeGet('keisan_qtimer'); return v && v.s ? +v.s : 0; }
+  function qtStop(){ if(QT.raf) cancelAnimationFrame(QT.raf); QT.raf = 0; if(QT.el && QT.el.parentNode) QT.el.parentNode.removeChild(QT.el); QT.el = null; QT.q = null; }
+  function qtStart(q){
+    qtStop();
+    var sec = qtSec();
+    if(!sec || state.mode !== 'accuracy' || q.word || wpNeedsOp(q)) return;
+    var card = $('problemCard'), w = card.offsetWidth, h = card.offsetHeight;
+    if(!w || !h) return;
+    var rad = parseFloat(getComputedStyle(card).borderTopLeftRadius) || 26, ns = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(ns, 'svg'); svg.setAttribute('class', 'qt-ring'); svg.setAttribute('width', w); svg.setAttribute('height', h); svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
+    var r = document.createElementNS(ns, 'rect');
+    r.setAttribute('x', 2); r.setAttribute('y', 2); r.setAttribute('width', w - 4); r.setAttribute('height', h - 4); r.setAttribute('rx', Math.max(2, rad - 2)); r.setAttribute('pathLength', 100);
+    r.setAttribute('stroke-dasharray', '100'); r.setAttribute('stroke-dashoffset', '0');
+    svg.appendChild(r); card.appendChild(svg);
+    QT.el = svg; QT.q = q;
+    if(q._qtEl == null) q._qtEl = 0;
+    var last = performance.now();
+    function tick(now){
+      if(QT.q !== q || state.current !== q || views.play.hidden){ qtStop(); return; }
+      var dt = Math.min(200, now - last); last = now;
+      if(!document.hidden && $('bkModal').hidden && !busy) q._qtEl += dt;
+      var limit = sec * (q.hs ? 2 : 1) * 1000, f = Math.min(1, q._qtEl / limit);
+      r.setAttribute('stroke-dashoffset', String(f * 100));
+      r.setAttribute('class', f > .75 ? 'hot' : f > .5 ? 'warm' : '');
+      if(f >= 1 && !busy){ qtStop(); qtTimeout(q); return; }
+      QT.raf = requestAnimationFrame(tick);
+    }
+    QT.raf = requestAnimationFrame(tick);
+  }
+  function qtTimeout(q){
+    busy = true;
+    q.mistakes++;
+    flashFeedback(false, q.answer);
+    say('時間切れ! 次は 頑張ろう');
+    state.queue.push(q.id);
+    $('okKey').disabled = true;
+    setTimeout(function(){ busy = false; nextAccuracyProblem(); }, 1050);
+  }
   function renderProblem(){
     if(state.print && state.print.kind==='challenge') updateLevelTag();
-    state.inputBuf = ''; state.hsCells = null; state.hsSel = 0; state.hsCarry = null; state.hsCSel = -1; state.dv = null;
+    state.inputBuf = ''; state.hsCells = null; state.hsSel = 0; state.hsCarry = null; state.hsCSel = -1; state.dv = null; state.hsPart = null; state.hsPSel = null;
     var q = state.current; q.stage = 0; q.inp = [{}, {}]; q.unitSel = null;
     var meta = OP_META[q.op];
     if(q.hs == null) q.hs = useHissan(q);   /* 自動で決めて、ボタンで切りかえられる */
@@ -9188,16 +9402,29 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
       /* くり上がりは 一の位 いがいの 位に 入る(マスの 数 = かけられる数の 桁 - 1) */
       if(showCarry){ state.hsCarry = []; for(var k=0; k<a.length-1; k++) state.hsCarry.push(''); state.hsCOff = w - a.length; state.hsWAll = w; }
       state.hsW = ansW; state.hsCells = []; for(var ci=0; ci<ansW; ci++) state.hsCells.push(''); state.hsSel = ansW-1;
+      /* かけ算で かける数が 2桁以上: 途中の 段(かける数の 一の位 → 十の位…)も 書く。判定は さいごの 答えだけ */
+      var multi = q.op === 'mul' && b.length >= 2;
+      if(multi){
+        state.hsPart = []; state.hsWAll = w;
+        for(var pj = 0; pj < b.length; pj++){ var pr = []; for(var pk = 0, pl = String(q.a * (+b.charAt(b.length - 1 - pj))).length; pk < pl; pk++) pr.push(''); state.hsPart.push(pr); }
+        state.hsPSel = { r:0, i:state.hsPart[0].length - 1 };
+      }
       $('equation').innerHTML = '<div class="hissan">' +
         '<div class="hs-row">'+hsCells(a, w)+'</div>' +
         '<div class="hs-row"><span class="hs-c hs-op">'+meta.symbol+'</span>'+hsCells(b, w-1)+'</div>' +
         (showCarry ? '<div class="hs-row hs-carry" id="hsCarry"></div>' : '') +
         '<div class="hs-line"></div>' +
+        (multi ? '<div id="hsPart"></div><div class="hs-line"></div>' : '') +
         '<div class="hs-row hs-ans" id="hsAns"></div></div>';
+      if(multi) $('equation').querySelector('#hsPart').addEventListener('click', function(e){
+        var c = e.target.closest ? e.target.closest('.hs-c[data-pr]') : null;
+        if(!c || busy) return;
+        state.hsPSel = { r:+c.dataset.pr, i:+c.dataset.pi }; state.hsCSel = -1; updateAnswerBox();
+      });
       $('equation').querySelector('#hsAns').addEventListener('click', function(e){
         var c = e.target.closest ? e.target.closest('.hs-c') : null;
         if(!c || c.dataset.i == null || busy) return;
-        state.hsSel = +c.dataset.i; state.hsCSel = -1; updateAnswerBox();
+        state.hsSel = +c.dataset.i; state.hsCSel = -1; state.hsPSel = null; updateAnswerBox();
       });
       if(showCarry) $('equation').querySelector('#hsCarry').addEventListener('click', function(e){
         var c = e.target.closest ? e.target.closest('.cb') : null;
@@ -9209,7 +9436,7 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
       $('equation').innerHTML = q.word ? '<div class="wp">' + wpRuby(q.text) + '</div>' + (wpNeedsOp(q) ? wpRowsHtml(q) : '') : q.a + ' <span class="op-sym">'+meta.symbol+'</span> ' + q.b + ' =';
     }
     $('answerBox').hidden = state.hissan || wpNeedsOp(q);
-    $('hsTip').hidden = !state.hissan; if(!state.dv) $('hsTip').textContent = '一の位から 入れよう(マスを タップして 選べるよ)';
+    $('hsTip').hidden = !state.hissan; if(!state.dv) $('hsTip').textContent = state.hsPart ? '途中の 段を 書いて、さいごに 答えを 書こう(どれも 一の位から)' : '一の位から 入れよう(マスを タップして 選べるよ)';
     var sw = $('hsSwitch');
     sw.hidden = q.word || !canHissan(q);
     sw.textContent = state.hissan ? '暗算でとく' : '筆算でとく';
@@ -9218,6 +9445,7 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
     csw.textContent = carryOn() ? 'くり上がりの マスを かくす' : 'くり上がりの マスを 出す';
     updateAnswerBox();
     $('okKey').disabled = true;
+    qtStart(q);
   }
 
   /* わり算の 筆算(たてる → かける → ひく → おろす)。こたえは 上の 「たてた 数」で 決まる */
@@ -9273,6 +9501,20 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
         h += '<span class="hs-c'+(i === state.hsSel ? ' next' : '')+'" data-i="'+i+'"><span>'+cells[i]+'</span></span>';
       }
       $('hsAns').innerHTML = h;
+      if(state.hsPart){
+        var ph = '', pw = state.hsWAll;
+        state.hsPart.forEach(function(row, j){
+          var st = pw - j - row.length, rr = '';
+          for(var x = 0; x < pw; x++){
+            var ix = x - st;
+            if(ix >= 0 && ix < row.length) rr += '<span class="hs-c'+(state.hsPSel && state.hsPSel.r === j && state.hsPSel.i === ix ? ' next' : '')+'" data-pr="'+j+'" data-pi="'+ix+'"><span>'+row[ix]+'</span></span>';
+            else rr += '<span class="hs-c"></span>';
+          }
+          ph += '<div class="hs-row hs-ans hs-part">'+rr+'</div>';
+        });
+        $('hsPart').innerHTML = ph;
+        if(state.hsPSel) $('hsAns').classList.add('off'); else $('hsAns').classList.remove('off');
+      }
       if(state.hsCarry){
         var ch = '', cw = state.hsWAll, off = state.hsCOff;
         for(var x=0;x<cw;x++){
@@ -9311,6 +9553,12 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
       updateAnswerBox();
       return;
     }
+    if(state.hissan && state.hsPart && state.hsPSel){
+      var ps = state.hsPSel; state.hsPart[ps.r][ps.i] = String(d);
+      if(ps.i > 0) ps.i--; else if(ps.r < state.hsPart.length - 1){ ps.r++; ps.i = state.hsPart[ps.r].length - 1; } else state.hsPSel = null;
+      updateAnswerBox();
+      return;
+    }
     if(state.hissan && state.hsCarry && state.hsCSel >= 0){
       state.hsCarry[state.hsCSel] = String(d);   /* くり上がりを 書いたら、答えの マスに もどる */
       state.hsCSel = -1;
@@ -9332,6 +9580,13 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
       var D = state.dv;
       if(!D.vals[D.seq[D.sel]] && D.sel > 0) D.sel--;
       D.vals[D.seq[D.sel]] = '';
+      updateAnswerBox();
+      return;
+    }
+    if(state.hissan && state.hsPart && state.hsPSel){
+      var qs = state.hsPSel, cur = state.hsPart[qs.r];
+      if(cur[qs.i] === ''){ if(qs.i < cur.length - 1) qs.i++; else if(qs.r > 0){ qs.r--; qs.i = 0; } }
+      state.hsPart[qs.r][qs.i] = '';
       updateAnswerBox();
       return;
     }
@@ -9497,6 +9752,7 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
     state.chGot = null; state.volHint = null;
 
     var bonuses = [], banners = [];
+    var lvBefore = state.op === 'mix' ? 0 : currentLevelIndex(state.op);
     // prints pay once: the same as a 10-question round at this level, whatever the length
     {
       var again100 = !!(pr && pr.kind==='weekend' && weekendDone());
@@ -9640,6 +9896,7 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
       levelNoteHtml: levelNoteHtml,
       gotStep: !!stepped,
       fast: fast, fastBy: Math.max(0, Math.round(target - elapsed/1000)),
+      bigTime: (pr && (pr.kind === 'daily' || pr.kind === 'review')) ? { sec:Math.round(elapsed/1000), goal:target, fast:fast, lv:(state.op === 'mix' ? null : (isReview ? pr.lv : lvBefore)) } : null,
       retryLabel: pr ? (isCh && !passed ? 'もう一度 挑戦' : 'もう1枚 やる') : null,
       retry: pr ? function(){ if(isCh){ if(!passed) startChallenge(); else startPrint(state.homeOp || 'add', printSize(), 'daily'); return; } if(isReview) startPrint(state.op, printSize(), 'review', pr.lv); else startPrint(state.op, printSize(), 'daily'); } : null,
       again: !!pr,
@@ -9783,6 +10040,16 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
     $('stars').setAttribute('aria-label', 'ほし '+r.stars+'こ');
     $('resultTitle').textContent = r.title;
     $('resultSay').textContent = petName(a.sp) + '「' + (r.stars >= 2 ? any(SAY_GOOD) : any(SAY_BAD)) + '」';
+    var rt = $('resTime'); rt.hidden = true;
+    if(r.bigTime){
+      var bt = r.bigTime, lvd = (bt.lv != null && LEVELS[state.op]) ? LEVELS[state.op][bt.lv] : null;
+      var lvTxt = lvd ? OP_META[state.op].label.replace('練習', '') + 'の Lv.' + (bt.lv + 1) + '「' + lvd.name + '」(' + lvd.desc + ')' : 'ミックス';
+      var diff = bt.goal - bt.sec;
+      rt.className = 'res-time' + (bt.fast ? ' fast' : '');
+      rt.innerHTML = '<div class="rt-l">かかった 時間</div><div class="rt-n">' + fmtSec(bt.sec) + '</div><div class="rt-g">めあて ' + fmtSec(bt.goal) + (diff >= 0 ? ' より ' + fmtSec(diff) + ' 早い!' : ' より ' + fmtSec(-diff) + ' 遅い') + '</div>';
+      rt.hidden = false;
+      $('resultSay').textContent = petName(a.sp) + '「' + lvTxt + ' の プリントだったよ。' + (bt.fast ? 'めあて 達成! ' + any(SAY_GOOD) : '次は めあて ' + fmtSec(bt.goal) + ' を ねらおう!') + '」';
+    }
     $('resultSub').textContent = r.sub;
     $('resultSub').style.whiteSpace = 'pre-line';
     renderGot(r);
