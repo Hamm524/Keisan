@@ -2324,6 +2324,7 @@
   .hs-ans .hs-c{ cursor:pointer; -webkit-tap-highlight-color:transparent; }
   .hs-ans .hs-c::before{ content:''; position:absolute; inset:0 3px; border-radius:10px; background:var(--surface-2); border:2px solid var(--line); z-index:0; }
   .hs-ans .hs-c.next::before{ border-color:var(--live); }
+  .hs-ans.off .hs-c.next::before{ border-color:var(--line); }
   .hs-ans .hs-c span{ position:relative; z-index:1; }
   .hs-switch{ border:1.5px solid var(--line); background:var(--surface); color:var(--ink-soft); border-radius:100px; padding:5px 14px; font:inherit; font-size:12.5px; font-weight:700; cursor:pointer; margin-top:-4px; }
   /* かけ算の くり上がりを 小さく 書く マス(設定で 出す/かくす) */
@@ -6004,19 +6005,59 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
       });
       return '<div class="lt-q lt-h"><div class="hl-grid num div" style="grid-template-columns:repeat('+P.cols+',1.05em);grid-template-rows:'+rows.join(' ')+'">'+h+'</div><div class="lt-tip">答えの 数を 上の マスに 左から 入れよう</div></div>';
     }
-    /* テストの 筆算: プリントと 同じ 1桁ずつの マスの 形。答えは 一の位から 右に 入れる */
-    function lvHissan(op, q, ans){
-      var a = String(q.a), b = String(q.b);
+    /* テストの 筆算: プリントと 同じ 1桁ずつの マスの 形。答えは 一の位から 右に 入れる。
+       かけ算で かける数が 2桁以上の ときは、途中の 段(かける数の 一の位 → 十の位…)も 書く */
+    function lvPartLens(q){
+      var bs = String(q.b), out = [];
+      for(var j = 0; j < bs.length; j++) out.push(String(q.a * (+bs.charAt(bs.length - 1 - j))).length);
+      return out;
+    }
+    function lvMulti(op, q, vert){ return vert && op === 'mul' && String(q.b).length >= 2; }
+    function lvKey(T, op, vert, k){
+      var q = T.q;
+      if(lvMulti(op, q, vert)){
+        var kk = String(q.b).length, exp = lvPartLens(q);
+        if(!T.part) { T.part = []; for(var z = 0; z < kk; z++) T.part.push(''); T.cur = 0; }
+        if(k === 'b'){
+          if(T.cur >= kk){ if(T.ans === ''){ T.cur = kk - 1; T.part[T.cur] = T.part[T.cur].slice(1); } else T.ans = T.ans.slice(1); }
+          else{ if(T.part[T.cur] === '' && T.cur > 0) T.cur--; T.part[T.cur] = T.part[T.cur].slice(1); }
+        }else if(T.cur < kk){
+          T.part[T.cur] = k + T.part[T.cur];
+          if(T.part[T.cur].length >= exp[T.cur]) T.cur++;
+        }else if(T.ans.length < 6) T.ans = k + T.ans;
+        return;
+      }
+      if(op === 'div' && k !== 'b' && T.ans.length >= String(q.answer).length) return;
+      if(vert){ if(k === 'b') T.ans = T.ans.slice(1); else if(T.ans.length < 6) T.ans = k + T.ans; }
+      else if(k === 'b') T.ans = T.ans.slice(0, -1); else if(T.ans.length < 6) T.ans += k;
+    }
+    function lvHissan(op, q, ans, T, vert){
+      var a = String(q.a), b = String(q.b), multi = lvMulti(op, q, vert);
       var ansW = op === 'sub' ? a.length : (op === 'add' ? Math.max(a.length, b.length) + 1 : a.length + b.length);
       var w = Math.max(a.length + 1, b.length + 1, ansW), cells = '', first = ansW - ans.length;
+      var onFinal = !multi || T.cur >= b.length;
       for(var i = 0; i < ansW; i++){
         var d = i >= first ? ans.charAt(i - first) : '';
-        cells += '<span class="hs-c' + (i === first - 1 ? ' next' : '') + '"><span>' + d + '</span></span>';
+        cells += '<span class="hs-c' + (onFinal && i === first - 1 ? ' next' : '') + '"><span>' + d + '</span></span>';
+      }
+      var partHtml = '';
+      if(multi){
+        var exp = lvPartLens(q);
+        for(var j = 0; j < b.length; j++){
+          var P = (T.part && T.part[j]) || '', L = exp[j], pf = L - P.length, st = w - j - L, row = '';
+          for(var x = 0; x < w; x++){
+            var ix = x - st;
+            if(ix >= 0 && ix < L) row += '<span class="hs-c' + (T.cur === j && ix === pf - 1 ? ' next' : '') + '"><span>' + (ix >= pf ? P.charAt(ix - pf) : '') + '</span></span>';
+            else row += '<span class="hs-c"></span>';
+          }
+          partHtml += '<div class="hs-row hs-ans hs-part">' + row + '</div>';
+        }
+        partHtml += '<div class="hs-line"></div>';
       }
       return '<div class="lt-q lt-h"><div class="hissan num">' +
         '<div class="hs-row">' + hsCells(a, w) + '</div>' +
         '<div class="hs-row"><span class="hs-c hs-op">' + OP_META[op].symbol + '</span>' + hsCells(b, w - 1) + '</div>' +
-        '<div class="hs-line"></div><div class="hs-row hs-ans">' + cells + '</div></div><div class="lt-tip">一の位(右)から 入れよう</div></div>';
+        '<div class="hs-line"></div>' + partHtml + '<div class="hs-row hs-ans">' + cells + '</div></div><div class="lt-tip">' + (multi ? '途中の 段を 書いて、さいごに 答えを 書こう(どれも 一の位から)' : '一の位(右)から 入れよう') + '</div></div>';
     }
     function placed(op){ return !!safeGet('keisan_placed_' + op); }
     function steps(op){
@@ -6082,6 +6123,7 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
       var label = OP_META[op].label.replace('練習', '');
       function close(){ document.removeEventListener('keydown', onKey); ov.remove(); backToMap(); }
       function next(){
+        T.part = null; T.cur = 0;
         for(var k = 0; k < 20; k++){ T.q = LEVELS[op][cur].gen(); if(!T.seen[T.q.a + '|' + T.q.b]) break; }
         T.seen[T.q.a + '|' + T.q.b] = 1; T.ans = ''; if(!T.t0) T.t0 = Date.now(); draw();
       }
@@ -6090,7 +6132,7 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
         var q = T.q, sym = OP_META[op].symbol, a = '<span class="lt-a">'+(T.ans === '' ? '?' : T.ans)+'</span>';
         if(op === 'div') return lvDiv(q, T.ans);
         if(!vertOn()) return '<div class="lt-q num">'+q.a+' '+sym+' '+q.b+' = '+a+'</div>';
-        return lvHissan(op, q, T.ans);
+        return lvHissan(op, q, T.ans, T, vertOn());
       }
       function draw(){
         ov.innerHTML = '<div class="lt-top"><button class="lt-x" data-lt="x" aria-label="やめる">✕</button><b>'+label+'の レベルアップ挑戦</b></div>' +
@@ -6127,9 +6169,7 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
       function press(k){
         if(k === 'ok') return submit();
         /* 筆算(縦書き)は 一の位から 書くので、新しい 数字は 左に ふえる */
-        if(op === 'div' && k !== 'b' && T.ans.length >= String(T.q.answer).length) return;
-        if(vertOn()){ if(k === 'b') T.ans = T.ans.slice(1); else if(T.ans.length < 6) T.ans = k + T.ans; }
-        else if(k === 'b') T.ans = T.ans.slice(0, -1); else if(T.ans.length < 6) T.ans += k;
+        lvKey(T, op, vertOn(), k);
         var qe = ov.querySelector('.lt-q'); if(qe) qe.outerHTML = qHTML();
       }
       ov.addEventListener('click', function(e){
@@ -6151,7 +6191,7 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
       var ov = document.createElement('div'); ov.id = 'lvTest'; ov.className = 'lt'; ov.style.setProperty('--c', 'var('+OP_META[op].color+')');
       document.body.appendChild(ov);
       function close(){ document.removeEventListener('keydown', onKey); ov.remove(); backToMap(); }
-      function next(){ T.q = LEVELS[op][T.lv].gen(); T.ans = ''; draw(); }
+      function next(){ T.q = LEVELS[op][T.lv].gen(); T.ans = ''; T.part = null; T.cur = 0; draw(); }
       /* 筆算で 見る: 3桁いじょう・かけ算の 2桁いじょうは はじめから 縦書き(ボタンで きりかえ。わり算は よこ書きのまま) */
       function vertOn(){
         if(op === 'div') return false;
@@ -6162,7 +6202,7 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
         var q = T.q, sym = OP_META[op].symbol, a = '<span class="lt-a">'+(T.ans === '' ? '?' : T.ans)+'</span>';
         if(op === 'div') return lvDiv(q, T.ans);
         if(!vertOn()) return '<div class="lt-q num">'+q.a+' '+sym+' '+q.b+' = '+a+'</div>';
-        return lvHissan(op, q, T.ans);
+        return lvHissan(op, q, T.ans, T, vertOn());
       }
       function draw(){
         var q = T.q, ph = Math.round(T.lv / n * 100);
@@ -6199,9 +6239,7 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
       function press(k){
         if(k === 'ok') return submit();
         /* 筆算(縦書き)は 一の位から 書くので、新しい 数字は 左に ふえる */
-        if(op === 'div' && k !== 'b' && T.ans.length >= String(T.q.answer).length) return;
-        if(vertOn()){ if(k === 'b') T.ans = T.ans.slice(1); else if(T.ans.length < 6) T.ans = k + T.ans; }
-        else if(k === 'b') T.ans = T.ans.slice(0, -1); else if(T.ans.length < 6) T.ans += k;
+        lvKey(T, op, vertOn(), k);
         var qe = ov.querySelector('.lt-q'); if(qe) qe.outerHTML = qHTML();
       }
       ov.addEventListener('click', function(e){
@@ -9304,7 +9342,7 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
   }
   function renderProblem(){
     if(state.print && state.print.kind==='challenge') updateLevelTag();
-    state.inputBuf = ''; state.hsCells = null; state.hsSel = 0; state.hsCarry = null; state.hsCSel = -1; state.dv = null;
+    state.inputBuf = ''; state.hsCells = null; state.hsSel = 0; state.hsCarry = null; state.hsCSel = -1; state.dv = null; state.hsPart = null; state.hsPSel = null;
     var q = state.current; q.stage = 0; q.inp = [{}, {}]; q.unitSel = null;
     var meta = OP_META[q.op];
     if(q.hs == null) q.hs = useHissan(q);   /* 自動で決めて、ボタンで切りかえられる */
@@ -9319,16 +9357,29 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
       /* くり上がりは 一の位 いがいの 位に 入る(マスの 数 = かけられる数の 桁 - 1) */
       if(showCarry){ state.hsCarry = []; for(var k=0; k<a.length-1; k++) state.hsCarry.push(''); state.hsCOff = w - a.length; state.hsWAll = w; }
       state.hsW = ansW; state.hsCells = []; for(var ci=0; ci<ansW; ci++) state.hsCells.push(''); state.hsSel = ansW-1;
+      /* かけ算で かける数が 2桁以上: 途中の 段(かける数の 一の位 → 十の位…)も 書く。判定は さいごの 答えだけ */
+      var multi = q.op === 'mul' && b.length >= 2;
+      if(multi){
+        state.hsPart = []; state.hsWAll = w;
+        for(var pj = 0; pj < b.length; pj++){ var pr = []; for(var pk = 0, pl = String(q.a * (+b.charAt(b.length - 1 - pj))).length; pk < pl; pk++) pr.push(''); state.hsPart.push(pr); }
+        state.hsPSel = { r:0, i:state.hsPart[0].length - 1 };
+      }
       $('equation').innerHTML = '<div class="hissan">' +
         '<div class="hs-row">'+hsCells(a, w)+'</div>' +
         '<div class="hs-row"><span class="hs-c hs-op">'+meta.symbol+'</span>'+hsCells(b, w-1)+'</div>' +
         (showCarry ? '<div class="hs-row hs-carry" id="hsCarry"></div>' : '') +
         '<div class="hs-line"></div>' +
+        (multi ? '<div id="hsPart"></div><div class="hs-line"></div>' : '') +
         '<div class="hs-row hs-ans" id="hsAns"></div></div>';
+      if(multi) $('equation').querySelector('#hsPart').addEventListener('click', function(e){
+        var c = e.target.closest ? e.target.closest('.hs-c[data-pr]') : null;
+        if(!c || busy) return;
+        state.hsPSel = { r:+c.dataset.pr, i:+c.dataset.pi }; state.hsCSel = -1; updateAnswerBox();
+      });
       $('equation').querySelector('#hsAns').addEventListener('click', function(e){
         var c = e.target.closest ? e.target.closest('.hs-c') : null;
         if(!c || c.dataset.i == null || busy) return;
-        state.hsSel = +c.dataset.i; state.hsCSel = -1; updateAnswerBox();
+        state.hsSel = +c.dataset.i; state.hsCSel = -1; state.hsPSel = null; updateAnswerBox();
       });
       if(showCarry) $('equation').querySelector('#hsCarry').addEventListener('click', function(e){
         var c = e.target.closest ? e.target.closest('.cb') : null;
@@ -9340,7 +9391,7 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
       $('equation').innerHTML = q.word ? '<div class="wp">' + wpRuby(q.text) + '</div>' + (wpNeedsOp(q) ? wpRowsHtml(q) : '') : q.a + ' <span class="op-sym">'+meta.symbol+'</span> ' + q.b + ' =';
     }
     $('answerBox').hidden = state.hissan || wpNeedsOp(q);
-    $('hsTip').hidden = !state.hissan; if(!state.dv) $('hsTip').textContent = '一の位から 入れよう(マスを タップして 選べるよ)';
+    $('hsTip').hidden = !state.hissan; if(!state.dv) $('hsTip').textContent = state.hsPart ? '途中の 段を 書いて、さいごに 答えを 書こう(どれも 一の位から)' : '一の位から 入れよう(マスを タップして 選べるよ)';
     var sw = $('hsSwitch');
     sw.hidden = q.word || !canHissan(q);
     sw.textContent = state.hissan ? '暗算でとく' : '筆算でとく';
@@ -9405,6 +9456,20 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
         h += '<span class="hs-c'+(i === state.hsSel ? ' next' : '')+'" data-i="'+i+'"><span>'+cells[i]+'</span></span>';
       }
       $('hsAns').innerHTML = h;
+      if(state.hsPart){
+        var ph = '', pw = state.hsWAll;
+        state.hsPart.forEach(function(row, j){
+          var st = pw - j - row.length, rr = '';
+          for(var x = 0; x < pw; x++){
+            var ix = x - st;
+            if(ix >= 0 && ix < row.length) rr += '<span class="hs-c'+(state.hsPSel && state.hsPSel.r === j && state.hsPSel.i === ix ? ' next' : '')+'" data-pr="'+j+'" data-pi="'+ix+'"><span>'+row[ix]+'</span></span>';
+            else rr += '<span class="hs-c"></span>';
+          }
+          ph += '<div class="hs-row hs-ans hs-part">'+rr+'</div>';
+        });
+        $('hsPart').innerHTML = ph;
+        if(state.hsPSel) $('hsAns').classList.add('off'); else $('hsAns').classList.remove('off');
+      }
       if(state.hsCarry){
         var ch = '', cw = state.hsWAll, off = state.hsCOff;
         for(var x=0;x<cw;x++){
@@ -9443,6 +9508,12 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
       updateAnswerBox();
       return;
     }
+    if(state.hissan && state.hsPart && state.hsPSel){
+      var ps = state.hsPSel; state.hsPart[ps.r][ps.i] = String(d);
+      if(ps.i > 0) ps.i--; else if(ps.r < state.hsPart.length - 1){ ps.r++; ps.i = state.hsPart[ps.r].length - 1; } else state.hsPSel = null;
+      updateAnswerBox();
+      return;
+    }
     if(state.hissan && state.hsCarry && state.hsCSel >= 0){
       state.hsCarry[state.hsCSel] = String(d);   /* くり上がりを 書いたら、答えの マスに もどる */
       state.hsCSel = -1;
@@ -9464,6 +9535,13 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
       var D = state.dv;
       if(!D.vals[D.seq[D.sel]] && D.sel > 0) D.sel--;
       D.vals[D.seq[D.sel]] = '';
+      updateAnswerBox();
+      return;
+    }
+    if(state.hissan && state.hsPart && state.hsPSel){
+      var qs = state.hsPSel, cur = state.hsPart[qs.r];
+      if(cur[qs.i] === ''){ if(qs.i < cur.length - 1) qs.i++; else if(qs.r > 0){ qs.r--; qs.i = 0; } }
+      state.hsPart[qs.r][qs.i] = '';
       updateAnswerBox();
       return;
     }
