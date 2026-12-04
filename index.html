@@ -2720,6 +2720,7 @@
   .lm-btn{ flex:none; border:2px solid var(--line); background:var(--surface); border-radius:12px; padding:6px 8px; font:inherit; font-size:12px; font-weight:900; color:var(--ink-soft); cursor:pointer; }
   .lm-btns{ display:flex; flex-direction:column; gap:4px; } .lm-btn.chk{ border-color:var(--live); color:var(--live); }
   .lm-btn.ask{ border-color:var(--gold-deep); color:var(--gold-deep); background:color-mix(in srgb, var(--gold) 16%, var(--surface)); }
+  .lt-rem{ text-align:center; font-size:30px; font-weight:700; margin-top:6px; display:flex; align-items:center; justify-content:center; gap:6px; }
   .lt-tip{ font-size:11px; font-weight:800; color:var(--ink-soft); text-align:center; margin-top:4px; }
   .lt{ position:fixed; inset:0; z-index:99990; background:var(--bg, #faf5ea); display:flex; flex-direction:column; align-items:center; padding:14px 16px 24px; overflow:auto; }
   .lt-top{ width:100%; max-width:420px; display:flex; align-items:center; gap:10px; font-size:15px; }
@@ -5562,6 +5563,16 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
       ALL];
     D[0].steps = [st('2・3で 割る', mb(2, 3)), st('4・5で 割る', mb(4, 5)), ALL];
     D[1].steps = [st('6・7で 割る', mb(6, 7)), st('8・9で 割る', mb(8, 9)), ALL];
+    /* テストだけ: あまりの ある 割り算も 出す(プリントは 割り切れる 問題のまま) */
+    function dgT(bMin, bMax, qLo, qHi){
+      var b = pick(bMin, bMax), r = Math.random() < .6 ? pick(1, b - 1) : 0;
+      var lo = Math.ceil(qLo(b)), up = Math.floor(qHi(b, r)); if(up < lo) up = lo;
+      var q = pick(lo, up);
+      return { a:b * q + r, b:b, answer:q, rem:r, hasRem:true };
+    }
+    D[3].genTest = function(){ return dgT(2, 9, function(b){ return 10; }, function(b, r){ return (99 - r) / b; }); };
+    D[4].genTest = function(){ return dgT(2, 9, function(b){ return 100 / b; }, function(b, r){ return (999 - r) / b; }); };
+    D[5].genTest = function(){ return dgT(11, 50, function(b){ return 100 / b; }, function(b, r){ return (999 - r) / b; }); };
     D[2].steps = [
       st('答えが 2〜5', null, function(){ var b = pick(2, 9), q = pick(2, 5); return { a:b * q, b:b, answer:q }; }),
       st('答えが 2〜9', null, function(){ var b = pick(2, 9), q = pick(2, 9); return { a:b * q, b:b, answer:q }; }),
@@ -5984,27 +5995,47 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
   /* ---------- レベルの 地図 と クラス分けテスト(くもん風: 今の 自分の いちを 知る) ---------- */
   var Lv = (function(){
     var PER = 3, PASS = 2;   /* 1だんかい 3問、2問 正解で つぎの だんかいへ */
-    /* テストの 割り算: プリントと 同じ ÷の 筆算の 形。商の マスに 左から 答えを 入れる */
-    function lvDiv(q, ans){
-      var P = Hsl._plan('div', q.a, q.b), qc = P.cells.filter(function(c){ return c.kind === 'in' && c.id[0] === 'q'; }).sort(function(x, y){ return x.c - y.c; });
-      var keep = P.cells.filter(function(c){ return c.kind === 'given' || (c.kind === 'in' && c.id[0] === 'q'); });
-      var lines = P.lines.filter(function(l){ return l.roof; });
-      var maxR = 0; keep.forEach(function(c){ maxR = Math.max(maxR, c.r); }); lines.forEach(function(l){ maxR = Math.max(maxR, l.r); });
+    /* テストの 割り算: プリントと 同じ ÷の 筆算(たてる → かける → ひく → おろす)。判定は 商(たてた 数)だけ */
+    function lvDvInit(T){
+      var P = Hsl._plan('div', T.q.a, T.q.b), seq = [], vals = {};
+      P.steps.forEach(function(st){ st.cells.forEach(function(id){ if(P.byId[id].kind === 'in'){ if(id[0] === 'b') vals[id] = String(P.byId[id].v); else seq.push(id); } }); });
+      if(T.q.hasRem) seq.push('rem');
+      T.dv = { P:P, seq:seq, vals:vals, sel:0 };
+    }
+    function lvRemOk(T){ if(!T.q.hasRem) return true; var v = T.dv && T.dv.vals.rem; return v !== undefined && v !== '' && +v === (T.q.rem | 0); }
+    function lvDvAns(T){
+      var D = T.dv, qs = D.seq.filter(function(id){ return id[0] === 'q'; });
+      return qs.every(function(id){ return D.vals[id] != null && D.vals[id] !== ''; }) ? qs.map(function(id){ return D.vals[id]; }).join('') : '';
+    }
+    function lvDiv(T){
+      if(!T.dv) lvDvInit(T);
+      var D = T.dv, P = D.P, cur = D.seq[D.sel], cs = cur === 'rem' ? P.steps.length - 1 : P.byId[cur].step, h = '', maxR = 0;
+      P.cells.forEach(function(c){ if(c.kind !== 'in' || c.step <= cs) maxR = Math.max(maxR, c.r); });
+      P.lines.forEach(function(l){ if(l.step <= cs) maxR = Math.max(maxR, l.r); });
       var rows = []; for(var r = 0; r <= maxR; r++) rows.push(P.rowKind[r] === 'line' ? '7px' : '1.22em');
-      var h = '';
-      lines.forEach(function(l){ h += '<i class="hl-line roof" style="grid-row:'+(l.r+1)+';grid-column:'+(l.c1+1)+' / '+(l.c2+2)+'"></i>'; });
+      P.lines.forEach(function(l){ if(l.step <= cs) h += '<i class="hl-line'+(l.roof ? ' roof' : '')+'" style="grid-row:'+(l.r+1)+';grid-column:'+(l.c1+1)+' / '+(l.c2+2)+'"></i>'; });
       if(P.bracket) h += '<span class="hl-br" style="grid-row:'+(P.bracket.r+1)+';grid-column:'+(P.bracket.c+1)+'"><svg viewBox="0 0 20 52" preserveAspectRatio="none"><path d="M5 1 Q19 26 5 51"/></svg></span>';
-      keep.forEach(function(c){
+      P.cells.forEach(function(c){
+        if(c.kind === 'in' && c.step > cs) return;
         var cls = 'hl-c', txt = '';
         if(c.kind === 'given') txt = c.v;
         else{
-          var i = qc.indexOf(c), v = ans.charAt(i);
-          cls += ' in' + (v ? ' ok' : (i === ans.length ? ' cur' : ' empty')); txt = v;
+          cls += ' in'; var v = D.vals[c.id];
+          if(v != null && v !== ''){ txt = v; cls += ' ok'; } else cls += c.id === cur ? ' cur' : ' empty';
+          if(c.id === cur && v) cls += ' cur';
+          if(c.id[0] === 'b') cls = 'hl-c';
         }
-        h += '<span class="'+cls+'" style="grid-row:'+(c.r+1)+';grid-column:'+(c.c+1)+'">'+txt+'</span>';
+        h += '<span class="'+cls+'"'+(c.kind === 'in' && c.id[0] !== 'b' ? ' data-cid="'+c.id+'"' : '')+' style="grid-row:'+(c.r+1)+';grid-column:'+(c.c+1)+'">'+txt+'</span>';
       });
-      return '<div class="lt-q lt-h"><div class="hl-grid num div" style="grid-template-columns:repeat('+P.cols+',1.05em);grid-template-rows:'+rows.join(' ')+'">'+h+'</div><div class="lt-tip">答えの 数を 上の マスに 左から 入れよう</div></div>';
+      var st = P.steps[cs], nm = ['たてる','かける','ひく','おろす'][st.chip];
+      var remH = T.q.hasRem ? '<div class="lt-rem num">あまり <span class="hl-c in'+((D.vals.rem || '') !== '' ? ' ok' : '')+(cur === 'rem' ? ' cur' : (D.vals.rem ? '' : ' empty'))+'" data-cid="rem" style="min-width:1.3em;display:inline-flex">'+(D.vals.rem || '')+'</span></div>' : '';
+      var tip = cur === 'rem' ? 'あまりは いくつ?(わりきれる ときは 0)' : '①②③④'.charAt(st.chip)+' '+nm+': '+(st.chip === 0 ? '答えの 数を 上に' : st.chip === 1 ? 'わる数 × 上の 数 を 下に' : 'ひき算を して 下に 書こう');
+      return '<div class="lt-q lt-h"><div class="hl-grid num div" style="grid-template-columns:repeat('+P.cols+',1.05em);grid-template-rows:'+rows.join(' ')+'">'+h+'</div>'+remH+'<div class="lt-tip">'+tip+'</div></div>';
     }
+    document.addEventListener('click', function(e){
+      var c = e.target.closest && e.target.closest('#lvTest .hl-c.in[data-cid]'); if(!c) return;
+      var ov = $('lvTest'), fn = ov && ov._lvDvTap; if(fn) fn(c.getAttribute('data-cid'));
+    });
     /* テストの 筆算: プリントと 同じ 1桁ずつの マスの 形。答えは 一の位から 右に 入れる。
        かけ算で かける数が 2桁以上の ときは、途中の 段(かける数の 一の位 → 十の位…)も 書く */
     function lvPartLens(q){
@@ -6027,7 +6058,19 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
         }else if(T.ans.length < 6) T.ans = k + T.ans;
         return;
       }
-      if(op === 'div' && k !== 'b' && T.ans.length >= String(q.answer).length) return;
+      if(op === 'div'){
+        if(!T.dv) lvDvInit(T);
+        var D = T.dv;
+        var cid = D.seq[D.sel];
+        if(cid === 'rem'){
+          if(k === 'b'){ if(!D.vals.rem && D.sel > 0){ D.sel--; D.vals[D.seq[D.sel]] = ''; } else D.vals.rem = (D.vals.rem || '').slice(0, -1); }
+          else if((D.vals.rem || '').length < 2) D.vals.rem = (D.vals.rem || '') + k;
+        }
+        else if(k === 'b'){ if(!D.vals[cid] && D.sel > 0) D.sel--; D.vals[D.seq[D.sel]] = ''; }
+        else{ D.vals[cid] = String(k); if(D.sel < D.seq.length - 1) D.sel++; }
+        T.ans = lvDvAns(T);
+        return;
+      }
       if(vert){ if(k === 'b') T.ans = T.ans.slice(1); else if(T.ans.length < 6) T.ans = k + T.ans; }
       else if(k === 'b') T.ans = T.ans.slice(0, -1); else if(T.ans.length < 6) T.ans += k;
     }
@@ -6120,17 +6163,18 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
       var T = { i:0, ok:0, ans:'', q:null, done:false, t0:0, seen:{} };
       var ov = document.createElement('div'); ov.id = 'lvTest'; ov.className = 'lt'; ov.style.setProperty('--c', 'var('+OP_META[op].color+')');
       document.body.appendChild(ov);
+      ov._lvDvTap = function(id){ if(!T.dv) return; var ix = T.dv.seq.indexOf(id); if(ix < 0) return; T.dv.sel = ix; var qe = ov.querySelector('.lt-q'); if(qe) qe.outerHTML = qHTML(); };
       var label = OP_META[op].label.replace('練習', '');
       function close(){ document.removeEventListener('keydown', onKey); ov.remove(); backToMap(); }
       function next(){
-        T.part = null; T.cur = 0;
-        for(var k = 0; k < 20; k++){ T.q = LEVELS[op][cur].gen(); if(!T.seen[T.q.a + '|' + T.q.b]) break; }
+        T.part = null; T.cur = 0; T.dv = null;
+        for(var k = 0; k < 20; k++){ T.q = (LEVELS[op][cur].genTest || LEVELS[op][cur].gen)(); if(!T.seen[T.q.a + '|' + T.q.b]) break; }
         T.seen[T.q.a + '|' + T.q.b] = 1; T.ans = ''; if(!T.t0) T.t0 = Date.now(); draw();
       }
       function vertOn(){ return op !== 'div' && (T.vert != null ? T.vert : (Math.max(T.q.a, T.q.b) >= 100 || (op === 'mul' && T.q.a >= 10))); }
       function qHTML(){
         var q = T.q, sym = OP_META[op].symbol, a = '<span class="lt-a">'+(T.ans === '' ? '?' : T.ans)+'</span>';
-        if(op === 'div') return lvDiv(q, T.ans);
+        if(op === 'div') return lvDiv(T);
         if(!vertOn()) return '<div class="lt-q num">'+q.a+' '+sym+' '+q.b+' = '+a+'</div>';
         return lvHissan(op, q, T.ans, T, vertOn());
       }
@@ -6142,7 +6186,7 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
           '<div class="lt-pad">'+[1,2,3,4,5,6,7,8,9].map(function(d){ return '<button data-lt="'+d+'">'+d+'</button>'; }).join('')+'<button data-lt="b">⌫</button><button data-lt="0">0</button><button class="ok" data-lt="ok">✓</button></div>';
       }
       function submit(){
-        if(T.ans !== '' && +T.ans === T.q.answer) T.ok++;
+        if(T.ans !== '' && +T.ans === T.q.answer && lvRemOk(T)) T.ok++;
         T.i++; T.vert = null;
         if(T.i >= CK_N) return result();
         next();
@@ -6190,8 +6234,9 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
       var n = LEVELS[op].length, T = { op:op, lv:0, i:0, ok:0, q:null, ans:'', done:false, vert:null };
       var ov = document.createElement('div'); ov.id = 'lvTest'; ov.className = 'lt'; ov.style.setProperty('--c', 'var('+OP_META[op].color+')');
       document.body.appendChild(ov);
+      ov._lvDvTap = function(id){ if(!T.dv) return; var ix = T.dv.seq.indexOf(id); if(ix < 0) return; T.dv.sel = ix; var qe = ov.querySelector('.lt-q'); if(qe) qe.outerHTML = qHTML(); };
       function close(){ document.removeEventListener('keydown', onKey); ov.remove(); backToMap(); }
-      function next(){ T.q = LEVELS[op][T.lv].gen(); T.ans = ''; T.part = null; T.cur = 0; draw(); }
+      function next(){ T.q = (LEVELS[op][T.lv].genTest || LEVELS[op][T.lv].gen)(); T.ans = ''; T.part = null; T.cur = 0; T.dv = null; draw(); }
       /* 筆算で 見る: 3桁いじょう・かけ算の 2桁いじょうは はじめから 縦書き(ボタンで きりかえ。わり算は よこ書きのまま) */
       function vertOn(){
         if(op === 'div') return false;
@@ -6200,7 +6245,7 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
       }
       function qHTML(){
         var q = T.q, sym = OP_META[op].symbol, a = '<span class="lt-a">'+(T.ans === '' ? '?' : T.ans)+'</span>';
-        if(op === 'div') return lvDiv(q, T.ans);
+        if(op === 'div') return lvDiv(T);
         if(!vertOn()) return '<div class="lt-q num">'+q.a+' '+sym+' '+q.b+' = '+a+'</div>';
         return lvHissan(op, q, T.ans, T, vertOn());
       }
@@ -6213,7 +6258,7 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
           '<div class="lt-pad">'+[1,2,3,4,5,6,7,8,9].map(function(d){ return '<button data-lt="'+d+'">'+d+'</button>'; }).join('')+'<button data-lt="b">⌫</button><button data-lt="0">0</button><button class="ok" data-lt="ok">✓</button></div>';
       }
       function submit(){
-        if(T.ans !== '' && +T.ans === T.q.answer) T.ok++;   /* わからない ときは 空のまま ✓ で つぎへ(まちがい あつかい) */
+        if(T.ans !== '' && +T.ans === T.q.answer && lvRemOk(T)) T.ok++;   /* わからない ときは 空のまま ✓ で つぎへ(まちがい あつかい) */
         T.i++;
         var miss = T.i - T.ok;
         if(T.ok >= PASS && T.i <= PER || T.i === PER){
