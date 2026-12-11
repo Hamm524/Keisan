@@ -5157,7 +5157,7 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
   var COIN_BASE_KEY = 'kapp_coinbase';
   function coinBaseGet(){ try{ var v = parseFloat(localStorage.getItem(COIN_BASE_KEY)); return isNaN(v) ? null : v; }catch(e){ return null; } }
   function coinBaseSet(n){ if(TRIAL_ON) return; try{ localStorage.setItem(COIN_BASE_KEY, String(n)); }catch(e){} }
-  var KEEP_LOCAL = { keisan_stamps:1, keisan_print_passes:1, keisan_last_op:1, keisan_print_size:1, keisan_print_pick:1, keisan_cape:1 };
+  var KEEP_LOCAL = { keisan_stamps:1, keisan_print_passes:1, keisan_last_op:1, keisan_print_size:1, keisan_print_pick:1, keisan_cape:1, keisan_plan:1 };   /* keisan_plan: 配列を まぜると 5枚の くみあわせが ばらばらに なるので 手元を 使う */
   function dnum(s){ var m = /^(\d+)-(\d+)-(\d+)$/.exec(String(s)); return m ? (+m[1])*10000 + (+m[2])*100 + (+m[3]) : null; }
   function canon(s){
     try{
@@ -5882,7 +5882,7 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
   function sheetPlan(){
     var t = todayKey(), rec = safeGet('keisan_plan'), mo = mixOps(), key = mixKey();
     if(mo){
-      if(rec && rec.d === t && rec.key === key && rec.ops && rec.ops.length === DAILY_SHEETS) return rec.ops;
+      if(rec && rec.d === t && rec.key === key && rec.ops && rec.ops.length === DAILY_SHEETS && rec.ops.join() === mo.join()) return rec.ops;
       safeSet('keisan_plan', { d:t, ops:mo, key:key });
       return mo;
     }
