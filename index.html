@@ -9368,7 +9368,7 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
       if(QT.q !== q || state.current !== q || views.play.hidden){ qtStop(); return; }
       var dt = Math.min(200, now - last); last = now;
       if(!document.hidden && $('bkModal').hidden && !busy) q._qtEl += dt;
-      var limit = sec * (q.hs ? 2 : 1) * 1000, f = Math.min(1, q._qtEl / limit);
+      var limit = sec * (q.hs ? (q.op === 'div' || (q.op === 'mul' && q.b >= 10) ? 3 : 2) : 1) * 1000, f = Math.min(1, q._qtEl / limit);
       r.setAttribute('stroke-dashoffset', String(f * 100));
       r.setAttribute('class', f > .75 ? 'hot' : f > .5 ? 'warm' : '');
       if(f >= 1 && !busy){ qtStop(); qtTimeout(q); return; }
@@ -9378,6 +9378,7 @@ tiger:{"name": "とら", "gem": "#E5484D", "gemAt": [100.0, 157.0], "clipAt": [1
   }
   function qtTimeout(q){
     busy = true;
+    q._qtEl = 0;   /* もう1回 出る ときに 計った 時間を 引きずると すぐ 時間切れに なる */
     q.mistakes++;
     flashFeedback(false, q.answer);
     say('時間切れ! 次は 頑張ろう');
